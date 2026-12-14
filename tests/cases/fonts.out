@@ -1,0 +1,35 @@
+gpos: mode 1  Hello at 10 pt: 21.2  Thai: 16.5 
+pua: mode 2  Hello at 10 pt: 21.2  Thai: 16.5 
+plain: mode 3  Hello at 10 pt: 21.2  Thai: 16.5 
+gpos
+  ที่ : 8@0,0 15@580,-20 17@550,100
+  ปี่ : 10@0,0 15@480,-20 17@450,100
+  น้ำ : 9@0,0 18@550,100 12@600,0
+  ญุ : 13@0,0 16@570,30
+  ทุ่ : 8@0,0 16@570,30 17@550,0
+  กิ้ : 6@0,0 14@580,-20 18@550,100
+pua
+  ที่ : 8@0,0 14@600,0 16@600,0
+  ปี่ : 10@0,0 20@600,0 25@600,0
+  น้ำ : 9@0,0 17@600,0 12@600,0
+  ญุ : 27@0,0 15@600,0
+  ทุ่ : 8@0,0 15@600,0 23@600,0
+  กิ้ : 6@0,0 13@600,0 17@600,0
+plain
+  ที่ : 8@0,0 14@600,-10 16@600,130
+  ปี่ : 10@0,0 14@456,-10 16@456,130
+  น้ำ : 9@0,0 17@600,200 12@600,0
+  ญุ : 7@0,0 15@600,0
+  ทุ่ : 8@0,0 15@600,0 16@600,-10
+  กิ้ : 6@0,0 13@600,-10 17@600,110
+Type0 fonts: 4  CIDFontType2: 4  Identity-H: 4 
+ToUnicode: 4  W arrays: 4 
+  font HZQVEJ+PagecraftTestMarks-Regular
+  font YTUCNP+PagecraftTestPua-Regular
+  font BSLBAO+PagecraftTestPlain-Regular
+  font PagecraftTestMarks-Regular
+  font program: 1032 bytes, the full font: 0  tables OS/2 glyf head hhea hmtx loca maxp post glyphs with outlines 14 
+  font program: 1160 bytes, the full font: 0  tables OS/2 glyf head hhea hmtx loca maxp post glyphs with outlines 16 
+  font program: 1028 bytes, the full font: 0  tables OS/2 glyf head hhea hmtx loca maxp post glyphs with outlines 14 
+  font program: 2356 bytes, the full font:-1  tables GDEF GPOS GSUB OS/2 cmap glyf head hhea hmtx loca maxp name post glyphs with outlines 19 
+ToUnicode of tho, mai ek, sara am:-1 -1 -1 

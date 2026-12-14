@@ -1,0 +1,11 @@
+fixed: [hello hello hello pagecraft] 0 
+stored: [stored!] 0 
+dynamic: 2000 -1  0 
+cut short: error-1 
+empty: 0 bytes,-1 zlib header-1 no larger than stored:-1 
+one byte: 1 bytes,-1 zlib header-1 no larger than stored:-1 
+text: 89 bytes,-1 zlib header-1 no larger than stored:-1 
+all bytes: 256 bytes,-1 zlib header-1 no larger than stored:-1 
+zeros: 100000 bytes,-1 zlib header-1 no larger than stored:-1 
+lines: 58893 bytes,-1 zlib header-1 no larger than stored:-1 
+noise: 50000 bytes,-1 zlib header-1 no larger than stored:-1 

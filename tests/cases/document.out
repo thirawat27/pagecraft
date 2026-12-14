@@ -1,0 +1,24 @@
+saved = PdfData:-1 
+starts: %PDF-1.7  ends with %%EOF:-1 
+objects in the xref, each where it says: 15 
+pages: 3  /Count 3 
+page objects: 3 
+first MediaBox: 0 0 595.276 841.89
+link annotations: 2 
+uri: https://example.com/a?b=1
+go to page: 1 
+info: (Quarterly report)
+author: (pagecraft tests)
+dates: (D:20261214093000)
+fonts: 2  Helvetica
+Page 1 of 3:-1 
+Page 2 of 3:-1 
+Page 3 of 3:-1 
+header on every page: 3 
+table header rows: 3 
+rectangles: 312 
+same bytes again:-1 
+compressed smaller:-1 
+compressed xref: 15 
+flate streams: 3 
+streams that match: 3 

@@ -1,0 +1,30 @@
+rgb.png: 6 x 4 
+rgba.png: 6 x 4 
+gray.png: 6 x 4 
+graya.png: 6 x 4 
+pal.png: 6 x 4 
+bw.png: 6 x 4 
+inter.png: 9 x 9 
+rgba16.png: 3 x 2 
+rgb.jpg: 16 x 8 
+gray.jpg: 16 x 8 
+cmyk.jpg: 16 x 8 
+prog.jpg: 16 x 8 
+image objects: 16 
+drawn: 0 
+/Subtype /Image /Width 6 /Height 4 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 3 /BitsPerComponent 8 /Columns 6 >>  | bytes: 26 hash F0BACF35
+/Subtype /Image /Width 6 /Height 4 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /SMask 9 0 R  | bytes: 72 hash 4737B10A
+/Subtype /Image /Width 6 /Height 4 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode  | bytes: 24 hash E6D2513E
+/Subtype /Image /Width 6 /Height 4 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent 8 /Columns 6 >>  | bytes: 20 hash EA916D7C
+/Subtype /Image /Width 6 /Height 4 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /SMask 12 0 R  | bytes: 24 hash 76808C50
+/Subtype /Image /Width 6 /Height 4 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode  | bytes: 24 hash 1FAB5A96
+/Subtype /Image /Width 6 /Height 4 /ColorSpace [/Indexed /DeviceRGB 3 <000000FF000000FF000000FF>] /BitsPerComponent 4 /Filter /FlateDecode /SMask 14 0 R  | bytes: 12 hash 75A1E72E
+/Subtype /Image /Width 6 /Height 4 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode  | bytes: 24 hash 634C58AA
+/Subtype /Image /Width 6 /Height 4 /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent 1 /Columns 6 >>  | bytes: 14 hash 89D0B268
+/Subtype /Image /Width 9 /Height 9 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode  | bytes: 243 hash 93B4A2D1
+/Subtype /Image /Width 3 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 16 /Filter /FlateDecode /SMask 18 0 R  | bytes: 36 hash D2F00553
+/Subtype /Image /Width 3 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 16 /Filter /FlateDecode  | bytes: 12 hash 2F3AFC25
+/Subtype /Image /Width 16 /Height 8 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode  | bytes: 686 hash C1D22BD1
+/Subtype /Image /Width 16 /Height 8 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /DCTDecode  | bytes: 362 hash 8AC7C25A
+/Subtype /Image /Width 16 /Height 8 /ColorSpace /DeviceCMYK /BitsPerComponent 8 /Filter /DCTDecode /Decode [1 0 1 0 1 0 1 0]  | bytes: 433 hash FD0A497C
+/Subtype /Image /Width 16 /Height 8 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode  | bytes: 561 hash 3003AF32
