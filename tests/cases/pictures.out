@@ -1,0 +1,13 @@
+/Width 4 /Height 4 /Color bytes 48  hash 1481F646 checksum right:-1 
+/Width 4 /Height 4 /Color bytes 16  hash 52FC76D6 checksum right:-1 
+/Width 200 /Height 200 /C bytes 120000  hash E3D42B56 checksum right:-1 
+/Width 200 /Height 200 /C bytes 40000  hash 9CA699D6 checksum right:-1 
+measured: 200 x 200  pictures in the file: 0 
+ 1  40 x 20  60 0 0 30 50 120
+ 2  40 x 20  -60 0 0 30 110 120
+ 3  40 x 20  -60 0 0 -30 110 150
+ 4  40 x 20  60 0 0 -30 50 150
+ 5  20 x 40  0 -120 -60 0 110 150
+ 6  20 x 40  0 -120 60 0 50 150
+ 7  20 x 40  0 120 60 0 50 30
+ 8  20 x 40  0 120 -60 0 110 30

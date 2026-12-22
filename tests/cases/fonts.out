@@ -33,3 +33,7 @@ ToUnicode: 4  W arrays: 4
   font program: 1028 bytes, the full font: 0  tables OS/2 glyf head hhea hmtx loca maxp post glyphs with outlines 14 
   font program: 2356 bytes, the full font:-1  tables GDEF GPOS GSUB OS/2 cmap glyf head hhea hmtx loca maxp name post glyphs with outlines 19 
 ToUnicode of tho, mai ek, sara am:-1 -1 -1 
+a name loaded again: fonts 2  Marks:-1  Plain:-1 
+glyph 0 in ToUnicode: 0  H: 1 
+corrections in Hello: 0  in 100 e: 6 
+a cmap with too many groups: A 3  a 0 

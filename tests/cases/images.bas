@@ -1,7 +1,6 @@
-' PNG pictures of every kind (decoded by the module's inflate when they have
-' transparency, are interlaced or have 16 bits) and JPEG pictures (passed
-' through). The pictures come on stdin as hex (images.in) and are written to
-' files first.
+' PNG pictures of every kind (decoded when they have transparency, are
+' interlaced or have 16 bits) and JPEG pictures (passed through). The pictures
+' come on stdin as hex (images.in) and are written to files first.
 '$IMPORT:'pagecraft'
 $CONSOLE:ONLY
 
@@ -40,7 +39,7 @@ DO WHILE p
     s = MID$(d, q + 10, k)
     ' the dictionary without its /Length, and the bytes of the stream
     o = LEFT$(o, INSTR(o, " /Length") - 1) + MID$(o, INSTR(INSTR(o, "/Length ") + 8, o, " "))
-    IF INSTR(o, "/FlateDecode") AND INSTR(o, "/DecodeParms") = 0 THEN s = pcInflate(s, -1)
+    IF INSTR(o, "/FlateDecode") AND INSTR(o, "/DecodeParms") = 0 THEN s = _INFLATE$(s)
     PRINT o; " | bytes:"; LEN(s); "hash "; LEFT$(pcHashHex(s), 8)
     p = INSTR(p + 1, d, "/Subtype /Image")
 LOOP

@@ -1,0 +1,2 @@
+pagecraft: PdfImage: broken.png: the PNG data is broken
+[exit Some(1)]

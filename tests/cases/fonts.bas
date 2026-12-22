@@ -79,9 +79,57 @@ LOOP
 PRINT "ToUnicode of tho, mai ek, sara am:"; INSTR(d, "> <0E17>") > 0; INSTR(d, "> <0E48>") > 0; INSTR(d, "> <0E33>") > 0
 PdfSave "fonts.pdf"
 
+' another font under a name that is in use: the text before it keeps its font, and
+' the same font once more is not a new one
+PdfNew: PdfDate "2026-12-14": PdfCompress 0: PdfPage
+PdfLoadFontData "x", fd(1): PdfFont "x", 20: PdfPrint "Hello"
+PdfLoadFontData "x", fd(3): PdfPrint "Hello"
+PdfLoadFontData "x", fd(3): PdfPrint "Hello"
+d = PdfData
+PRINT "a name loaded again: fonts"; Count(d, "/Subtype /Type0"); " Marks:"; INSTR(d, "+PagecraftTestMarks") > 0; " Plain:"; INSTR(d, "+PagecraftTestPlain") > 0
+
+' a letter the font has not is a box, and a box is not copied as a letter
+PdfNew: PdfCompress 0: PdfPage
+PdfLoadFontData "x", fd(3): PdfFont "x", 20: PdfPrint "H" + CHR$(&HE2) + CHR$(&H82) + CHR$(&HAC)
+d = PdfData
+PRINT "glyph 0 in ToUnicode:"; Count(d, "<0000> <20AC>"); " H:"; Count(d, "> <0048>")
+
+' 2048 units to the em, as most fonts have: the widths in the PDF are rounded to
+' whole numbers, and what that adds up to is corrected now and then, not after
+' every letter (e is 244.14 wide, so 100 of them are 14 more than 100 times 244)
+o = fd(3): p = pcU32(o, TableAt(o, "head") + 8)
+MID$(o, p + 19, 2) = CHR$(8) + CHR$(0)
+PdfNew: PdfCompress 0: PdfPage
+PdfLoadFontData "x", o: PdfFont "x", 20: PdfText 10, 10, "Hello"
+d = PdfData
+p = INSTR(d, "] TJ")
+PRINT "corrections in Hello:"; Count(MID$(d, p - 30, 30), ">") - 1;
+PdfText 10, 50, STRING$(100, "e")
+d = PdfData
+p = INSTR(d, "] TJ"): p = INSTR(p + 1, d, "] TJ")
+k = _INSTRREV(p, d, "[")
+PRINT " in 100 e:"; Count(MID$(d, k, p - k), "> -2.")
+
+' a damaged cmap that says it has two thousand million groups is searched to its end only
+o = fd(3)
+p = TableAt(o, "cmap")
+MID$(o, p + 9, 4) = pcBE32(LEN(o))
+MID$(o, p + 13, 4) = pcBE32(40)
+o = o + Unhex("000000010003000a" + "0000000c" + "000c0000" + "0000001c" + "00000000" + "79090ac6" + "00000041" + "0000005a" + "00000003")
+PdfNew: PdfLoadFontData "x", o: PdfFont "x", 20
+PRINT "a cmap with too many groups: A"; pcGid(pcgFont, 65); " a"; pcGid(pcgFont, 97)
+
+' where the entry of a table is in the directory of a font
+FUNCTION TableAt& (o AS STRING, tag AS STRING)
+    DIM i AS LONG
+    FOR i = 0 TO pcU16(o, 4) - 1
+        IF MID$(o, 13 + i * 16, 4) = tag THEN TableAt& = 12 + i * 16
+    NEXT
+END FUNCTION
+
 ' the shaped glyphs of pcShape
 FUNCTION Glyphs$
-    DIM i AS LONG, r AS STRING, x0 AS DOUBLE
+    DIM i AS LONG, r AS STRING
     FOR i = 1 TO pcgCN
         r = r + STR$(pcgGId(i)) + "@" + LTRIM$(STR$(CLNG(pcgGX(i)))) + "," + LTRIM$(STR$(CLNG(pcgGY(i))))
     NEXT

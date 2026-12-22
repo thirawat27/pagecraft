@@ -44,7 +44,7 @@ same = 0
 FOR k = 1 TO n - 1
     a = StreamOf(plain, k): b = StreamOf(packed, k)
     IF LEN(a) THEN
-        IF INSTR(ObjOf(packed, k), "/FlateDecode") THEN b = pcInflate(b, -1)
+        IF INSTR(ObjOf(packed, k), "/FlateDecode") THEN b = _INFLATE$(b)
         IF a = b THEN same = same + 1 ELSE PRINT "stream"; k; "differs"
     END IF
 NEXT

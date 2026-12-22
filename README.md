@@ -3,8 +3,8 @@
 PDF documents from [QBNex](https://github.com/thirawat27/QBNex) programs, as plain BASIC
 statements: pages, text in the standard fonts or in a TrueType font with Thai, wrapped and
 aligned paragraphs, shapes, PNG and JPEG pictures, tables, headers and footers, and links.
-Written entirely in QBNex BASIC, compression included: one file, no native library, the same on
-Windows, Linux and macOS.
+Written entirely in QBNex BASIC: one file, no native library, the same on Windows, Linux and
+macOS.
 
 [ภาษาไทย](README.th.md)
 
@@ -133,11 +133,13 @@ between two syllables of one word. Put U+200B where a line may break to choose t
 | `PdfLineColor r, g, b`, `PdfFillColor r, g, b` | 0 to 255 each |
 | `PdfLineWidth w`, `PdfDash dash, gap` | `PdfDash 0, 0` for solid lines |
 | `PdfImage file$, x, y[, w, h]` | a PNG or JPEG picture; one of w, h keeps the proportions |
-| `PdfImageWidth(file$)`, `PdfImageHeight(file$)` | its size in pixels |
+| `PdfImageWidth(file$)`, `PdfImageHeight(file$)` | its size in pixels, as it is drawn |
 
 PNG pictures of every kind can be used: grey, colour, palette, 1 to 16 bits, transparency
 (alpha, or a transparent colour), interlaced. JPEG pictures (grey, RGB and CMYK) go into the
-PDF as they are. A picture drawn more than once is stored once.
+PDF as they are, and one that a camera has marked as turned (the Exif orientation) is drawn
+upright. A picture drawn more than once is stored once: its file is read the first time only,
+so give a file whose contents change a new name for each picture.
 
 ## Tables
 
@@ -151,9 +153,10 @@ PdfTableEnd
 ```
 
 The text of a cell wraps in its column, and a row is as high as its highest cell. A row that
-does not fit goes to the next page, where the header row is written again. `PdfTableBorders`
-(`"all"`, `"horizontal"`, `"none"`), `PdfTablePadding`, `PdfTableHeaderFill` and
-`PdfTableStripes` change how tables look; the font and colour are the ones of the moment.
+does not fit goes to the next page, where the header row is written again; a row that is
+higher than a whole page is divided over as many as it needs. `PdfTableBorders` (`"all"`,
+`"horizontal"`, `"none"`), `PdfTablePadding`, `PdfTableHeaderFill` and `PdfTableStripes`
+change how tables look; the font and colour are the ones of the moment.
 
 ## Headers, footers and links
 
@@ -171,8 +174,8 @@ document are set with `PdfTitle`, `PdfAuthor`, `PdfSubject` and `PdfKeywords`.
 
 ## The file
 
-Pages, fonts and pictures are compressed with a deflate written in BASIC (`PdfCompress 0`
-leaves them as they are, to read in a text editor). The creation date is the time of
+Pages, fonts and pictures are compressed (`PdfCompress 0` leaves the pages and fonts as they
+are, to read in a text editor). The creation date is the time of
 `PdfSave`; `PdfDate "2026-12-14 09:00:00"` fixes it, and then the same program writes the same
 bytes every time. The file is PDF 1.7.
 

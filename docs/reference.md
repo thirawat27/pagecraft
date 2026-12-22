@@ -66,7 +66,7 @@ longer than the line is cut where it must be.
 
 | | |
 |---|---|
-| `PdfLoadFont name$, file$[, embed$]` | loads a TrueType font (`.ttf`, or the first font of a `.ttc`) and calls it name$ for `PdfFont`. embed$: `"subset"` (the default) puts only the letters the document uses into the PDF, `"full"` the whole font. Loading a name again replaces the font |
+| `PdfLoadFont name$, file$[, embed$]` | loads a TrueType font (`.ttf`, or the first font of a `.ttc`) and calls it name$ for `PdfFont`. embed$: `"subset"` (the default) puts only the letters the document uses into the PDF, `"full"` the whole font. Loading another font under a name that is in use makes the name stand for the new font from then on; text written before keeps the old one |
 | `PdfLoadFontData name$, data$[, embed$]` | the same, with the bytes of the font file |
 | `PdfFindFont$(files$)` | the full path of the first of the files (separated by `;`) found as it is written or in a font folder: Windows (also the fonts of the user), `/usr/share/fonts/...`, `~/.fonts`, `~/.local/share/fonts`, `/Library/Fonts`, `/System/Library/Fonts` and `~/Library/Fonts`; `""` when none is there |
 
@@ -126,18 +126,21 @@ style$: `""` or `"line"` draws the outline, `"fill"` fills the shape, `"both"` d
 | | |
 |---|---|
 | `PdfImage file$, x, y[, w, h]` | draws a PNG or JPEG picture with its top-left corner at (x, y). With w and h it fills that box; with one of them, the other keeps the proportions; with neither, 96 pixels to the inch |
-| `PdfImageWidth(file$)`, `PdfImageHeight(file$)` | the size of the picture in pixels |
+| `PdfImageWidth(file$)`, `PdfImageHeight(file$)` | the size of the picture in pixels, as it is drawn (after the Exif orientation) |
 
 PNG: grey, grey with alpha, RGB, RGBA and palette pictures, of 1, 2, 4, 8 and 16 bits, plain or
 interlaced. A picture with no transparency that is not interlaced goes into the PDF with its
-compressed data as it is. The others are decoded (by an inflate written in BASIC) and written
-again; alpha becomes a soft mask (/SMask), a palette with transparent entries too, and a
-transparent colour of a grey or RGB picture becomes a colour key mask (/Mask).
+compressed data as it is. The others are decoded and written again; alpha becomes a soft mask
+(/SMask), a palette with transparent entries too, and a transparent colour of a grey or RGB
+picture becomes a colour key mask (/Mask).
 
 JPEG: baseline and progressive, grey, RGB and CMYK (Adobe's inverted CMYK is turned the right
-way with /Decode). The file goes into the PDF as it is (DCTDecode).
+way with /Decode). The file goes into the PDF as it is (DCTDecode). When its Exif data says the
+camera was held turned or the picture is mirrored (orientation 2 to 8), it is drawn upright.
 
-The same file drawn again is stored once.
+The same file drawn again is stored once. It is read the first time its name is used in a
+document; if the program writes another picture to the same file after that, the first one is
+drawn. Use another file name for each picture. A picture that is only measured is not stored.
 
 ## Tables
 
@@ -145,7 +148,7 @@ The same file drawn again is stored once.
 |---|---|
 | `PdfTable widths$[, aligns$]` | starts a table at the cursor. widths$: the widths of the columns separated by commas; `"N*"` is N shares of the room left to the right margin (`"*"` is `"1*"`). aligns$: `left`, `center`, `right` or `justify` for each column, separated by commas |
 | `PdfTableHeader cells$` | the header row, cells separated by `\|`; written now, on the header fill, and again at the top of every page the table goes on to, in the font, size and colour of this moment |
-| `PdfRow cells$` | a row. The text of each cell wraps in its column, and the row is as high as its highest cell. A row that does not fit above the bottom margin goes to the next page (after the header row) |
+| `PdfRow cells$` | a row. The text of each cell wraps in its column, and the row is as high as its highest cell. A row that does not fit above the bottom margin goes to the next page (after the header row); one that is higher than a whole page is divided between lines over as many pages as it needs |
 | `PdfTableEnd` | ends the table; the cursor is under it, at its left edge |
 | `PdfTableBorders style$` | `"all"` (the default), `"horizontal"` or `"none"` |
 | `PdfTablePadding p` | the room between a cell's lines and its text (1.5 mm) |
@@ -160,7 +163,7 @@ Up to 64 columns. Lines are drawn in the line colour and width of the moment.
 |---|---|
 | `PdfHeader left$, center$, right$` | text at the top of every page, in the top margin. `{page}` is the number of the page and `{pages}` how many there are. The font, size and colour are those of the moment `PdfHeader` is called. Three `""` remove the header |
 | `PdfFooter left$, center$, right$` | the same at the bottom of every page |
-| `PdfLink x, y, w, h, target$` | makes an area of the page a link: a web address (`"https://..."`, `"mailto:..."`) or a page of the document (`"#3"`) |
+| `PdfLink x, y, w, h, target$` | makes an area of the page a link: a web address (`"https://..."`, `"mailto:..."`) or a page of the document (`"#3"`). Spaces and characters outside ASCII in an address are written as `%XX` |
 | `PdfTextLink x, y, text$, target$` | writes one line as `PdfText` does and makes it a link |
 
 ## The file
@@ -168,5 +171,4 @@ Up to 64 columns. Lines are drawn in the line colour and width of the moment.
 The file is PDF 1.7 with a cross-reference table, a document information dictionary
 (title, author, subject, keywords, creator, `pagecraft 0.1.0` as producer, creation and
 modification dates) and a file identifier made from its contents. Content streams, font files,
-ToUnicode tables and decoded pictures are compressed with zlib deflate (LZ77 with fixed Huffman
-codes, falling back to stored blocks for data that does not compress) written in BASIC.
+ToUnicode tables and decoded pictures are compressed with zlib deflate (`_DEFLATE$`).

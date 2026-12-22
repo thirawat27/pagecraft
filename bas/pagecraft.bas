@@ -18,7 +18,7 @@
 ' table); word wrap, alignment, text boxes; lines, rectangles, rounded
 ' rectangles, circles, colours; PNG and JPEG pictures; tables whose header row
 ' comes back on every page; headers and footers with page X of Y; links;
-' title and author. Content is compressed with a deflate written in BASIC.
+' title and author.
 '
 ' Positions are measured from the top-left corner of the page, in millimetres
 ' unless PdfUnit says otherwise. y is the top of a line of text.
@@ -27,7 +27,7 @@
 '===============================================================================
 
 ' the document
-DIM SHARED pcgReady AS LONG, pcgK AS DOUBLE, pcgUnit AS STRING
+DIM SHARED pcgReady AS LONG, pcgK AS DOUBLE
 DIM SHARED pcgDefW AS DOUBLE, pcgDefH AS DOUBLE
 DIM SHARED pcgML AS DOUBLE, pcgMT AS DOUBLE, pcgMR AS DOUBLE, pcgMB AS DOUBLE
 DIM SHARED pcgCompress AS LONG, pcgDate AS STRING
@@ -70,6 +70,7 @@ REDIM SHARED pcgLine(0) AS STRING, pcgLineLast(0) AS LONG, pcgLineOff(0) AS LONG
 DIM SHARED pcgImN AS LONG
 REDIM SHARED pcgImKey(0) AS STRING, pcgImW(0) AS LONG, pcgImH(0) AS LONG, pcgImDict(0) AS STRING
 REDIM SHARED pcgImData(0) AS STRING, pcgImMask(0) AS STRING, pcgImMaskDict(0) AS STRING
+REDIM SHARED pcgImUsed(0) AS LONG, pcgImTurn(0) AS LONG
 
 ' links
 DIM SHARED pcgLkN AS LONG
@@ -84,17 +85,9 @@ DIM SHARED pcgTbN AS LONG, pcgTbW(1 TO 64) AS DOUBLE, pcgTbA(1 TO 64) AS LONG, p
 DIM SHARED pcgTbHead AS STRING, pcgTbHFont AS LONG, pcgTbHSize AS DOUBLE, pcgTbHCol AS STRING
 DIM SHARED pcgTbHFill AS STRING, pcgTbBorder AS LONG, pcgTbPad AS DOUBLE, pcgTbStripe AS STRING
 DIM SHARED pcgTbRow AS LONG, pcgTbOn AS LONG
+' its header row: the height, and where the last one is: page, top and bottom, and its part of the content
+DIM SHARED pcgTbHH AS DOUBLE, pcgTbHPage AS LONG, pcgTbHTop AS DOUBLE, pcgTbHBot AS DOUBLE, pcgTbHAt AS LONG, pcgTbHEnd AS LONG
 REDIM SHARED pcgTbCell(0) AS STRING
-
-' deflate and inflate
-DIM SHARED pcgZReady AS LONG
-DIM SHARED pcgLBase(0 TO 28) AS LONG, pcgLExt(0 TO 28) AS LONG, pcgDBase(0 TO 29) AS LONG, pcgDExt(0 TO 29) AS LONG
-DIM SHARED pcgFixC(0 TO 287) AS LONG, pcgFixL(0 TO 287) AS LONG, pcgDRev(0 TO 29) AS LONG, pcgLenCode(0 TO 258) AS LONG
-DIM SHARED pcgZ AS STRING, pcgZN AS LONG, pcgBB AS LONG, pcgBN AS LONG
-DIM SHARED pcgIn AS STRING, pcgIP AS LONG, pcgIB AS LONG, pcgIC AS LONG, pcgIErr AS LONG, pcgIOver AS LONG
-DIM SHARED pcgO AS STRING, pcgON AS LONG
-DIM SHARED pcgLitT(0 TO 32767) AS LONG, pcgDistT(0 TO 32767) AS LONG
-DIM SHARED pcgHead(0 TO 32767) AS LONG, pcgPrev(0 TO 32767) AS LONG
 
 ' the file being written
 DIM SHARED pcgOut AS STRING
@@ -109,7 +102,7 @@ REDIM SHARED pcgObjOff(0) AS LONG
 SUB PdfNew (OPTIONAL size AS STRING = "A4")
     DIM i AS LONG
     pcgReady = -1
-    pcgUnit = "mm": pcgK = 72 / 25.4
+    pcgK = 72 / 25.4
     pcSizeOf size, pcgDefW, pcgDefH
     pcgML = 15 * pcgK: pcgMT = 15 * pcgK: pcgMR = 15 * pcgK: pcgMB = 15 * pcgK
     pcgCompress = -1: pcgDate = ""
@@ -124,6 +117,7 @@ SUB PdfNew (OPTIONAL size AS STRING = "A4")
     pcAttachClear
     pcgImN = 0: REDIM pcgImKey(0) AS STRING, pcgImW(0) AS LONG, pcgImH(0) AS LONG, pcgImDict(0) AS STRING
     REDIM pcgImData(0) AS STRING, pcgImMask(0) AS STRING, pcgImMaskDict(0) AS STRING
+    REDIM pcgImUsed(0) AS LONG, pcgImTurn(0) AS LONG
     pcgLkN = 0: REDIM pcgLkPage(0) AS LONG, pcgLkRect(0) AS STRING, pcgLkUrl(0) AS STRING
     FOR i = 1 TO 6: pcgHF(i) = "": NEXT
     pcgHFOn(1) = 0: pcgHFOn(2) = 0
@@ -149,7 +143,6 @@ SUB PdfUnit (unit AS STRING)
         CASE "pt", "point": pcgK = 1
         CASE ELSE: pcFail "PdfUnit: not a unit: " + unit
     END SELECT
-    pcgUnit = LCASE$(LTRIM$(RTRIM$(unit)))
 END SUB
 
 ' The margins of the pages: text wraps between left and right, and a new page
@@ -268,13 +261,13 @@ END SUB
 
 ' The size of a page in points: "A4", "letter landscape", "100x150".
 SUB pcSizeOf (size AS STRING, w AS DOUBLE, h AS DOUBLE)
-    DIM s AS STRING, land AS LONG, p AS LONG, t AS DOUBLE, mm AS DOUBLE
+    DIM s AS STRING, land AS LONG, port AS LONG, p AS LONG, t AS DOUBLE, mm AS DOUBLE
     mm = 72 / 25.4
     s = LCASE$(LTRIM$(RTRIM$(size)))
     p = INSTR(s, "landscape")
     IF p THEN land = -1: s = RTRIM$(LEFT$(s, p - 1))
     p = INSTR(s, "portrait")
-    IF p THEN s = RTRIM$(LEFT$(s, p - 1))
+    IF p THEN port = -1: s = RTRIM$(LEFT$(s, p - 1))
     SELECT CASE s
         CASE "a3": w = 297 * mm: h = 420 * mm
         CASE "a4", "": w = 210 * mm: h = 297 * mm
@@ -290,7 +283,7 @@ SUB pcSizeOf (size AS STRING, w AS DOUBLE, h AS DOUBLE)
             w = VAL(LEFT$(s, p - 1)) * pcgK: h = VAL(MID$(s, p + 1)) * pcgK
             IF w <= 0 OR h <= 0 THEN pcFail "not a page size: " + size
     END SELECT
-    IF land AND h > w THEN t = w: w = h: h = t
+    IF (land AND h > w) OR (port AND w > h) THEN t = w: w = h: h = t
 END SUB
 
 ' A number as PDF writes it: at most 3 decimals, no exponent.
@@ -421,6 +414,17 @@ FUNCTION pcTextString$ (s AS STRING)
     pcTextString$ = h + ">"
 END FUNCTION
 
+' A web address as PDF wants it, in ASCII: other bytes (Thai, spaces) as %XX.
+FUNCTION pcUri$ (s AS STRING)
+    DIM i AS LONG, c AS LONG, r AS STRING
+    r = ""
+    FOR i = 1 TO LEN(s)
+        c = ASC(s, i)
+        IF c <= 32 OR c >= 127 THEN r = r + "%" + RIGHT$("0" + HEX$(c), 2) ELSE r = r + CHR$(c)
+    NEXT
+    pcUri$ = r
+END FUNCTION
+
 ' A PDF literal string: \ ( and ) escaped.
 FUNCTION pcEsc$ (s AS STRING)
     DIM i AS LONG, c AS STRING, r AS STRING
@@ -462,322 +466,6 @@ FUNCTION pcSplit& (s AS STRING, sep AS STRING, parts() AS STRING)
     pcSplit& = n
 END FUNCTION
 
-'-------------------------------------------------------------------------------
-' Deflate (zlib streams, RFC 1950/1951): compression with fixed Huffman codes,
-' decompression of every kind of block (for PNG pictures)
-'-------------------------------------------------------------------------------
-
-SUB pcZInit
-    DIM i AS LONG, c AS LONG, ln AS LONG, k AS LONG, r AS LONG
-    IF pcgZReady THEN EXIT SUB
-    pcgZReady = -1
-    pcList "3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258", pcgLBase()
-    pcList "0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0", pcgLExt()
-    pcList "1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577", pcgDBase()
-    pcList "0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13", pcgDExt()
-    FOR i = 0 TO 287
-        IF i < 144 THEN
-            c = &H30 + i: ln = 8
-        ELSEIF i < 256 THEN
-            c = &H190 + i - 144: ln = 9
-        ELSEIF i < 280 THEN
-            c = i - 256: ln = 7
-        ELSE
-            c = &HC0 + i - 280: ln = 8
-        END IF
-        pcgFixC(i) = pcRevBits(c, ln): pcgFixL(i) = ln
-    NEXT
-    FOR i = 0 TO 29: pcgDRev(i) = pcRevBits(i, 5): NEXT
-    FOR i = 0 TO 28
-        IF i < 28 THEN r = pcgLBase(i + 1) - 1 ELSE r = 258
-        FOR k = pcgLBase(i) TO r: pcgLenCode(k) = i: NEXT
-    NEXT
-    pcgLenCode(258) = 28
-END SUB
-
-' Numbers separated by commas into a() from its first element on.
-SUB pcList (s AS STRING, a() AS LONG)
-    DIM i AS LONG, p AS LONG, q AS LONG
-    i = LBOUND(a): p = 1
-    DO
-        q = INSTR(p, s, ",")
-        IF q = 0 THEN a(i) = VAL(MID$(s, p)): EXIT DO
-        a(i) = VAL(MID$(s, p, q - p)): p = q + 1: i = i + 1
-    LOOP
-END SUB
-
-FUNCTION pcRevBits& (v AS LONG, n AS LONG)
-    DIM r AS LONG, i AS LONG
-    r = 0
-    FOR i = 0 TO n - 1
-        IF v AND _SHL(1, i) THEN r = r OR _SHL(1, n - 1 - i)
-    NEXT
-    pcRevBits& = r
-END FUNCTION
-
-SUB pcZByte (b AS LONG)
-    pcgZN = pcgZN + 1
-    IF pcgZN > LEN(pcgZ) THEN pcgZ = pcgZ + SPACE$(LEN(pcgZ) + 4096)
-    ASC(pcgZ, pcgZN) = b
-END SUB
-
-' Writes n bits of v, the lowest first.
-SUB pcZBits (v AS LONG, n AS LONG)
-    pcgBB = pcgBB OR _SHL(v, pcgBN)
-    pcgBN = pcgBN + n
-    DO WHILE pcgBN >= 8
-        pcZByte pcgBB AND 255
-        pcgBB = _SHR(pcgBB, 8): pcgBN = pcgBN - 8
-    LOOP
-END SUB
-
-' Adler-32 of s, as 4 big-endian bytes.
-FUNCTION pcAdler$ (s AS STRING)
-    DIM a AS LONG, b AS LONG, i AS LONG, n AS LONG
-    a = 1: b = 0: n = 0
-    FOR i = 1 TO LEN(s)
-        a = a + ASC(s, i): b = b + a
-        n = n + 1
-        IF n = 4000 THEN a = a MOD 65521: b = b MOD 65521: n = 0
-    NEXT
-    a = a MOD 65521: b = b MOD 65521
-    pcAdler$ = pcBE16(b) + pcBE16(a)
-END FUNCTION
-
-' s compressed as a zlib stream (what /FlateDecode reads).
-FUNCTION pcDeflate$ (s AS STRING)
-    DIM n AS LONG, i AS LONG, h AS LONG, cand AS LONG, chain AS LONG, best AS LONG, dist AS LONG
-    DIM l AS LONG, maxL AS LONG, c AS LONG, k AS LONG, j AS LONG, lc AS LONG, nc AS LONG
-    pcZInit
-    n = LEN(s)
-    pcgZ = SPACE$(n \ 2 + 1024): pcgZN = 0: pcgBB = 0: pcgBN = 0
-    pcZByte &H78: pcZByte &H9C
-    pcZBits 1, 1: pcZBits 1, 2
-    FOR i = 0 TO 32767: pcgHead(i) = 0: NEXT
-    i = 1
-    DO WHILE i <= n
-        best = 0
-        IF i + 2 <= n THEN
-            h = (ASC(s, i) * 1024 XOR ASC(s, i + 1) * 32 XOR ASC(s, i + 2)) AND 32767
-            cand = pcgHead(h)
-            pcgPrev(i AND 32767) = cand: pcgHead(h) = i
-            maxL = n - i + 1
-            IF maxL > 258 THEN maxL = 258
-            chain = 0
-            DO WHILE cand > 0 AND i - cand < 32768 AND chain < 64
-                IF ASC(s, cand + best) = ASC(s, i + best) THEN
-                    l = 0
-                    DO WHILE l < maxL
-                        IF ASC(s, cand + l) <> ASC(s, i + l) THEN EXIT DO
-                        l = l + 1
-                    LOOP
-                    IF l > best THEN
-                        best = l: dist = i - cand
-                        IF l >= maxL THEN EXIT DO
-                    END IF
-                END IF
-                nc = pcgPrev(cand AND 32767)
-                IF nc >= cand THEN EXIT DO
-                cand = nc: chain = chain + 1
-            LOOP
-        END IF
-        IF best >= 3 THEN
-            lc = pcgLenCode(best)
-            pcZBits pcgFixC(257 + lc), pcgFixL(257 + lc)
-            IF pcgLExt(lc) THEN pcZBits best - pcgLBase(lc), pcgLExt(lc)
-            k = 29
-            DO WHILE pcgDBase(k) > dist: k = k - 1: LOOP
-            pcZBits pcgDRev(k), 5
-            IF pcgDExt(k) THEN pcZBits dist - pcgDBase(k), pcgDExt(k)
-            FOR j = i + 1 TO i + best - 1
-                IF j + 2 <= n THEN
-                    h = (ASC(s, j) * 1024 XOR ASC(s, j + 1) * 32 XOR ASC(s, j + 2)) AND 32767
-                    pcgPrev(j AND 32767) = pcgHead(h): pcgHead(h) = j
-                END IF
-            NEXT
-            i = i + best
-        ELSE
-            c = ASC(s, i)
-            pcZBits pcgFixC(c), pcgFixL(c)
-            i = i + 1
-        END IF
-    LOOP
-    pcZBits pcgFixC(256), pcgFixL(256)
-    IF pcgBN > 0 THEN pcZBits 0, 8 - pcgBN
-    IF pcgZN > n + 5 * (n \ 65535 + 1) + 2 THEN
-        ' data that does not compress: stored blocks
-        pcgZ = CHR$(&H78) + CHR$(1): i = 1
-        DO
-            k = n - i + 1
-            IF k > 65535 THEN k = 65535
-            IF i + k > n THEN c = 1 ELSE c = 0
-            pcgZ = pcgZ + CHR$(c) + CHR$(k AND 255) + CHR$(_SHR(k, 8)) + CHR$((NOT k) AND 255) + CHR$(_SHR(NOT k, 8) AND 255) + MID$(s, i, k)
-            i = i + k
-        LOOP WHILE i <= n
-        pcgZN = LEN(pcgZ)
-    END IF
-    pcDeflate$ = LEFT$(pcgZ, pcgZN) + pcAdler(s)
-    pcgZ = ""
-END FUNCTION
-
-' Fills the bit buffer of the reader to at least n bits (zeros past the end).
-SUB pcIFill (n AS LONG)
-    DIM b AS LONG
-    DO WHILE pcgIC < n
-        IF pcgIP <= LEN(pcgIn) THEN b = ASC(pcgIn, pcgIP) ELSE b = 0: pcgIOver = pcgIOver + 1
-        pcgIP = pcgIP + 1
-        pcgIB = pcgIB OR _SHL(b, pcgIC): pcgIC = pcgIC + 8
-    LOOP
-END SUB
-
-FUNCTION pcIBits& (n AS LONG)
-    IF n = 0 THEN pcIBits& = 0: EXIT FUNCTION
-    pcIFill n
-    pcIBits& = pcgIB AND (_SHL(1, n) - 1)
-    pcgIB = _SHR(pcgIB, n): pcgIC = pcgIC - n
-END FUNCTION
-
-' Builds a decoding table (index: the next 15 bits; entry: symbol * 16 + length).
-SUB pcIBuild (lens() AS LONG, count AS LONG, t() AS LONG)
-    DIM blc(0 TO 15) AS LONG, nxt(0 TO 15) AS LONG, i AS LONG, c AS LONG, ln AS LONG, r AS LONG, k AS LONG
-    FOR i = 0 TO 32767: t(i) = 0: NEXT
-    FOR i = 0 TO count - 1: blc(lens(i)) = blc(lens(i)) + 1: NEXT
-    blc(0) = 0: c = 0
-    FOR i = 1 TO 15
-        c = (c + blc(i - 1)) * 2: nxt(i) = c
-    NEXT
-    FOR i = 0 TO count - 1
-        ln = lens(i)
-        IF ln THEN
-            r = pcRevBits(nxt(ln), ln): nxt(ln) = nxt(ln) + 1
-            k = r
-            DO WHILE k < 32768
-                t(k) = i * 16 + ln
-                k = k + _SHL(1, ln)
-            LOOP
-        END IF
-    NEXT
-END SUB
-
-FUNCTION pcIDecode& (t() AS LONG)
-    DIM e AS LONG, ln AS LONG
-    pcIFill 15
-    e = t(pcgIB AND 32767)
-    ln = e AND 15
-    IF ln = 0 THEN pcgIErr = 3: pcIDecode& = -1: EXIT FUNCTION
-    pcgIB = _SHR(pcgIB, ln): pcgIC = pcgIC - ln
-    pcIDecode& = _SHR(e, 4)
-END FUNCTION
-
-SUB pcIOut (b AS LONG)
-    pcgON = pcgON + 1
-    IF pcgON > LEN(pcgO) THEN pcgO = pcgO + SPACE$(LEN(pcgO) + 65536)
-    ASC(pcgO, pcgON) = b
-END SUB
-
-' The bytes of a zlib stream (zlib = -1) or of a raw deflate stream (0). When
-' the stream is broken the result is "" and pcgIErr is not 0.
-FUNCTION pcInflate$ (s AS STRING, zlib AS LONG)
-    DIM final AS LONG, btype AS LONG, i AS LONG, ln AS LONG, sym AS LONG, dist AS LONG, k AS LONG
-    DIM hlit AS LONG, hdist AS LONG, hclen AS LONG, n AS LONG, prevL AS LONG, rep AS LONG
-    DIM lens(0 TO 319) AS LONG, cl(0 TO 18) AS LONG, dl(0 TO 31) AS LONG, ord AS STRING
-    pcZInit
-    pcgIn = s: pcgIP = 1: pcgIB = 0: pcgIC = 0: pcgIErr = 0: pcgIOver = 0
-    pcgO = SPACE$(LEN(s) * 4 + 65536): pcgON = 0
-    IF zlib THEN
-        IF LEN(s) < 2 THEN pcgIErr = 1 ELSE IF (ASC(s, 1) AND 15) <> 8 THEN pcgIErr = 1
-        pcgIP = 3
-    END IF
-    ord = CHR$(16) + CHR$(17) + CHR$(18) + CHR$(0) + CHR$(8) + CHR$(7) + CHR$(9) + CHR$(6) + CHR$(10) + CHR$(5)
-    ord = ord + CHR$(11) + CHR$(4) + CHR$(12) + CHR$(3) + CHR$(13) + CHR$(2) + CHR$(14) + CHR$(1) + CHR$(15)
-    DO WHILE pcgIErr = 0
-        final = pcIBits(1): btype = pcIBits(2)
-        IF btype = 0 THEN
-            pcgIB = 0: pcgIC = 0
-            IF pcgIP + 3 > LEN(pcgIn) THEN pcgIErr = 2: EXIT DO
-            ln = ASC(pcgIn, pcgIP) + 256& * ASC(pcgIn, pcgIP + 1)
-            pcgIP = pcgIP + 4
-            IF pcgIP + ln - 1 > LEN(pcgIn) THEN pcgIErr = 2: EXIT DO
-            IF pcgON + ln > LEN(pcgO) THEN pcgO = pcgO + SPACE$(ln + LEN(pcgO))
-            IF ln THEN MID$(pcgO, pcgON + 1, ln) = MID$(pcgIn, pcgIP, ln)
-            pcgON = pcgON + ln: pcgIP = pcgIP + ln
-        ELSEIF btype = 1 OR btype = 2 THEN
-            IF btype = 1 THEN
-                FOR i = 0 TO 287
-                    IF i < 144 THEN
-                        lens(i) = 8
-                    ELSEIF i < 256 THEN
-                        lens(i) = 9
-                    ELSEIF i < 280 THEN
-                        lens(i) = 7
-                    ELSE
-                        lens(i) = 8
-                    END IF
-                NEXT
-                pcIBuild lens(), 288, pcgLitT()
-                FOR i = 0 TO 29: dl(i) = 5: NEXT
-                pcIBuild dl(), 30, pcgDistT()
-            ELSE
-                hlit = pcIBits(5) + 257: hdist = pcIBits(5) + 1: hclen = pcIBits(4) + 4
-                FOR i = 0 TO 18: cl(i) = 0: NEXT
-                FOR i = 1 TO hclen: cl(ASC(ord, i)) = pcIBits(3): NEXT
-                pcIBuild cl(), 19, pcgDistT()
-                n = 0: prevL = 0
-                DO WHILE n < hlit + hdist AND pcgIErr = 0
-                    sym = pcIDecode(pcgDistT())
-                    IF sym < 0 THEN EXIT DO
-                    IF sym < 16 THEN
-                        lens(n) = sym: prevL = sym: n = n + 1
-                    ELSE
-                        IF sym = 16 THEN
-                            rep = 3 + pcIBits(2): ln = prevL
-                        ELSEIF sym = 17 THEN
-                            rep = 3 + pcIBits(3): ln = 0
-                        ELSE
-                            rep = 11 + pcIBits(7): ln = 0
-                        END IF
-                        IF n + rep > hlit + hdist THEN pcgIErr = 3: EXIT DO
-                        FOR k = 1 TO rep: lens(n) = ln: n = n + 1: NEXT
-                    END IF
-                LOOP
-                IF pcgIErr THEN EXIT DO
-                pcIBuild lens(), hlit, pcgLitT()
-                FOR i = 0 TO 31: dl(i) = 0: NEXT
-                FOR i = 0 TO hdist - 1: dl(i) = lens(hlit + i): NEXT
-                pcIBuild dl(), 32, pcgDistT()
-            END IF
-            DO
-                sym = pcIDecode(pcgLitT())
-                IF sym < 0 THEN EXIT DO
-                IF sym < 256 THEN
-                    pcIOut sym
-                ELSEIF sym = 256 THEN
-                    EXIT DO
-                ELSE
-                    sym = sym - 257
-                    IF sym > 28 THEN pcgIErr = 4: EXIT DO
-                    ln = pcgLBase(sym) + pcIBits(pcgLExt(sym))
-                    k = pcIDecode(pcgDistT())
-                    IF k < 0 OR k > 29 THEN pcgIErr = 4: EXIT DO
-                    dist = pcgDBase(k) + pcIBits(pcgDExt(k))
-                    IF dist > pcgON THEN pcgIErr = 5: EXIT DO
-                    IF pcgON + ln > LEN(pcgO) THEN pcgO = pcgO + SPACE$(LEN(pcgO) + ln)
-                    FOR i = 1 TO ln
-                        pcgON = pcgON + 1
-                        ASC(pcgO, pcgON) = ASC(pcgO, pcgON - dist)
-                    NEXT
-                END IF
-                IF pcgIOver > 8 THEN pcgIErr = 2: EXIT DO
-            LOOP
-        ELSE
-            pcgIErr = 6
-        END IF
-        IF pcgIOver > 8 THEN pcgIErr = 2
-        IF final THEN EXIT DO
-    LOOP
-    IF pcgIErr THEN pcInflate$ = "" ELSE pcInflate$ = LEFT$(pcgO, pcgON)
-    pcgO = "": pcgIn = ""
-END FUNCTION
 ' Widths of the standard fonts for codes 32 to 255 (WinAnsiEncoding; Symbol and
 ' ZapfDingbats in their own encoding), 3 hex digits each, from Adobe's metrics.
 FUNCTION pcStdWidthData$ (k AS LONG)
@@ -1071,19 +759,31 @@ SUB pcAddTTF (fontName AS STRING, d AS STRING, embed AS STRING, what AS STRING)
     DIM f AS LONG, ofs AS LONG, nt AS LONG, i AS LONG, rec AS LONG, ln AS LONG, t AS LONG, k AS STRING
     DIM head AS LONG, hhea AS LONG, maxp AS LONG, os2 AS LONG, post AS LONG, nm AS LONG, cm AS LONG
     DIM best AS LONG, bestFmt AS LONG, pid AS LONG, eid AS LONG, sbt AS LONG, fmt AS LONG, score AS LONG, bestScore AS LONG
-    DIM upm AS LONG, ps AS STRING, cnt AS LONG, so AS LONG, nid AS LONG, sl AS LONG, sp AS LONG, j AS LONG
+    DIM upm AS LONG, ps AS STRING, cnt AS LONG, so AS LONG, nid AS LONG, sl AS LONG, sp AS LONG, j AS LONG, full AS LONG
     k = LCASE$(LTRIM$(RTRIM$(fontName)))
     IF LEN(k) = 0 THEN pcFail "PdfLoadFont: the font needs a name"
     f = pcFindFont(k)
     IF f > 0 AND f <= 14 THEN pcFail "PdfLoadFont: " + fontName + " is the name of a standard font"
-    IF f = 0 THEN pcgFN = pcgFN + 1: f = pcgFN: pcFontSlots f
     ofs = 0
     IF LEFT$(d, 4) = "ttcf" THEN ofs = pcU32(d, 12)
     IF MID$(d, ofs + 1, 4) = "OTTO" THEN pcFail what + ": an OpenType font with PostScript outlines (CFF); pagecraft embeds TrueType (.ttf) fonts"
     IF pcU32(d, ofs) <> &H10000 AND MID$(d, ofs + 1, 4) <> "true" THEN pcFail what + ": not a TrueType font"
+    SELECT CASE LCASE$(LTRIM$(RTRIM$(embed)))
+        CASE "full": full = -1
+        CASE "subset": full = 0
+        CASE ELSE: pcFail "PdfLoadFont: embed is " + CHR$(34) + "subset" + CHR$(34) + " or " + CHR$(34) + "full" + CHR$(34)
+    END SELECT
+    ' the same font again stays the one it is; another one under the name of a loaded font is
+    ' a new font: what is written already keeps the font it was written in
+    IF f THEN
+        IF pcgFData(f) = d THEN pcgFFull(f) = full: EXIT SUB
+        pcgFKey(f) = " "
+    END IF
+    pcgFN = pcgFN + 1: pcFontSlots pcgFN
+    IF f > 0 AND f = pcgFont THEN pcgFont = pcgFN
+    f = pcgFN
     pcgFKey(f) = k: pcgFType(f) = 2: pcgFData(f) = d: pcgFUsed(f) = 0
-    pcgFFull(f) = 0
-    IF LCASE$(LTRIM$(RTRIM$(embed))) = "full" THEN pcgFFull(f) = -1 ELSE IF LCASE$(LTRIM$(RTRIM$(embed))) <> "subset" THEN pcFail "PdfLoadFont: embed is " + CHR$(34) + "subset" + CHR$(34) + " or " + CHR$(34) + "full" + CHR$(34)
+    pcgFFull(f) = full
     IF ofs > 0 THEN pcgFBase(f) = -1 ELSE pcgFBase(f) = 0
     nt = pcU16(d, ofs + 4)
     pcgFDir(f) = ""
@@ -1219,6 +919,8 @@ FUNCTION pcGid& (f AS LONG, cpIn AS LONG)
         END IF
     ELSE
         n = pcU32(pcgFData(f), t + 12)
+        ' a damaged font may say it has more groups than it has bytes
+        IF n > (LEN(pcgFData(f)) - t) \ 12 THEN n = (LEN(pcgFData(f)) - t) \ 12
         lo = 0: hi = n - 1: g = 0
         DO WHILE lo <= hi
             md = (lo + hi) \ 2
@@ -1710,16 +1412,16 @@ FUNCTION pcSubstLookups$ (f AS LONG, scripts AS STRING)
 END FUNCTION
 
 ' The type of a lookup and its subtables (offsets, through Extension lookups).
-FUNCTION pcLookupSubs& (f AS LONG, lo AS LONG, extType AS LONG, subs AS STRING)
+FUNCTION pcLookupType& (f AS LONG, lo AS LONG, subs AS STRING)
     DIM typ AS LONG, n AS LONG, s AS LONG, so AS LONG, t AS LONG
     typ = pcU16(pcgFData(f), lo): n = pcU16(pcgFData(f), lo + 4)
-    subs = "": extType = typ
+    subs = "": t = typ
     FOR s = 0 TO n - 1
         so = lo + pcU16(pcgFData(f), lo + 6 + 2 * s)
-        IF typ = 7 THEN t = pcU16(pcgFData(f), so + 2): so = so + pcU32(pcgFData(f), so + 4): extType = t
+        IF typ = 7 THEN t = pcU16(pcgFData(f), so + 2): so = so + pcU32(pcgFData(f), so + 4)
         subs = subs + pcBE32(so)
     NEXT
-    pcLookupSubs& = pcU16(pcgFData(f), lo + 2)
+    pcLookupType& = t
 END FUNCTION
 
 ' -1 when a lookup with flag fl looks past glyph g.
@@ -1754,11 +1456,11 @@ END FUNCTION
 ' are passed over without reading the tables.
 FUNCTION pcLookupMaps$ (f AS LONG, lookups AS STRING)
     DIM k AS LONG, lo AS LONG, typ AS LONG, subs AS STRING, s AS LONG, t AS LONG, m AS STRING, r AS STRING
-    DIM fmt AS LONG, nb AS LONG, fl AS LONG
+    DIM fmt AS LONG, nb AS LONG
     r = ""
     FOR k = 1 TO LEN(lookups) STEP 4
         lo = pcU32(lookups, k - 1)
-        fl = pcLookupSubs(f, lo, typ, subs)
+        typ = pcLookupType(f, lo, subs)
         m = STRING$(pcgFNumG(f) \ 8 + 1, 0)
         FOR s = 1 TO LEN(subs) STEP 4
             t = pcU32(subs, s - 1)
@@ -1809,7 +1511,8 @@ SUB pcSubstitute (f AS LONG, lookups AS STRING, maps AS STRING)
         NEXT
         IF hit = 0 THEN _CONTINUE
         lo = pcU32(lookups, k - 1)
-        fl = pcLookupSubs(f, lo, typ, subs)
+        fl = pcU16(pcgFData(f), lo + 2)
+        typ = pcLookupType(f, lo, subs)
         IF typ = 1 OR typ = 6 THEN
             FOR i = 1 TO pcgCN
                 g = pcgGId(i)
@@ -1847,14 +1550,13 @@ END FUNCTION
 
 ' Applies lookup number li (of the GSUB lookup list) at glyph i: its single substitutions.
 SUB pcApplyAt (f AS LONG, li AS LONG, i AS LONG)
-    DIM g AS LONG, ln AS LONG, ll AS LONG, lo AS LONG, typ AS LONG, subs AS STRING, s AS LONG, ng AS LONG, fl AS LONG
+    DIM g AS LONG, ln AS LONG, ll AS LONG, lo AS LONG, subs AS STRING, s AS LONG, ng AS LONG
     IF i < 1 OR i > pcgCN THEN EXIT SUB
     IF pcgGId(i) < 0 THEN EXIT SUB
     g = pcTab(f, "GSUB", ln): ll = g + pcU16(pcgFData(f), g + 8)
     IF li >= pcU16(pcgFData(f), ll) THEN EXIT SUB
     lo = ll + pcU16(pcgFData(f), ll + 2 + 2 * li)
-    fl = pcLookupSubs(f, lo, typ, subs)
-    IF typ <> 1 THEN EXIT SUB
+    IF pcLookupType(f, lo, subs) <> 1 THEN EXIT SUB
     FOR s = 1 TO LEN(subs) STEP 4
         IF pcSingle(f, pcU32(subs, s - 1), pcgGId(i), ng) THEN pcgGId(i) = ng: EXIT SUB
     NEXT
@@ -1963,9 +1665,14 @@ SUB pcOp (s AS STRING)
     pcgPC(pcgPage) = pcgPC(pcgPage) + s + CHR$(10)
 END SUB
 
-' At the start of a page's content nothing is set yet.
+' What the content of the page has set so far: nothing at its start. On a page that
+' has content already it is not known, so the next text or shape sets it again.
 SUB pcEmitReset
-    pcgEmFill = "0 0 0": pcgEmStroke = "0 0 0": pcgEmLW = "1": pcgEmDash = ""
+    IF LEN(pcgPC(pcgPage)) THEN
+        pcgEmFill = "?": pcgEmStroke = "?": pcgEmLW = "?": pcgEmDash = "?"
+    ELSE
+        pcgEmFill = "0 0 0": pcgEmStroke = "0 0 0": pcgEmLW = "1": pcgEmDash = ""
+    END IF
 END SUB
 
 SUB pcSetFill (c AS STRING)
@@ -2004,7 +1711,7 @@ END FUNCTION
 SUB pcDrawGlyphs (x AS DOUBLE, yb AS DOUBLE, extra AS DOUBLE)
     DIM f AS LONG, i AS LONG, sc AS DOUBLE, ob AS STRING, hx AS STRING, pn AS DOUBLE, ex AS DOUBLE
     DIM target AS DOUBLE, adj AS DOUBLE, rise AS DOUBLE, dy AS DOUBLE, w AS DOUBLE, lim AS DOUBLE, g AS LONG
-    DIM cid AS LONG, one AS DOUBLE
+    DIM cid AS LONG, one AS DOUBLE, tol AS DOUBLE
     f = pcgFont
     IF pcgCN = 0 THEN EXIT SUB
     pcgFUsed(f) = -1
@@ -2012,6 +1719,9 @@ SUB pcDrawGlyphs (x AS DOUBLE, yb AS DOUBLE, extra AS DOUBLE)
     pcSetFill pcgTextCol
     lim = pcgFSpace(f) * 0.4
     IF lim < 20 THEN lim = 80
+    ' the widths in the PDF are whole thousandths of the size, those of a TrueType font seldom
+    ' are: what that adds up to is put right when it can be seen, not after every letter
+    IF pcgFType(f) = 1 THEN tol = 0.0005 ELSE tol = 2
     ob = "BT /F" + pcI(f) + " " + pcN(pcgSize) + " Tf " + pcN(x) + " " + pcN(yb) + " Td ["
     hx = "": pn = 0: ex = 0: rise = 0
     FOR i = 1 TO pcgCN
@@ -2019,7 +1729,7 @@ SUB pcDrawGlyphs (x AS DOUBLE, yb AS DOUBLE, extra AS DOUBLE)
         IF g >= 0 THEN
             target = pcgGX(i) * sc + ex
             adj = target - pn
-            IF ABS(adj) > 0.0005 THEN
+            IF ABS(adj) > tol THEN
                 IF LEN(hx) THEN ob = ob + "<" + hx + ">": hx = ""
                 adj = -adj
                 DO WHILE ABS(adj) > lim
@@ -2041,7 +1751,8 @@ SUB pcDrawGlyphs (x AS DOUBLE, yb AS DOUBLE, extra AS DOUBLE)
                 hx = hx + pcHex4(g)
                 w = INT(pcAdv(f, g) * sc + 0.5)
                 cid = g * 4 + 1
-                IF CVL(MID$(pcgFMap(f), cid, 4)) = 0 THEN MID$(pcgFMap(f), cid, 4) = MKL$(pcgCp(i))
+                ' glyph 0 is the box for every letter the font has not: it stands for none of them
+                IF g > 0 AND CVL(MID$(pcgFMap(f), cid, 4)) = 0 THEN MID$(pcgFMap(f), cid, 4) = MKL$(pcgCp(i))
             END IF
             pn = pn + w
         END IF
@@ -2119,73 +1830,94 @@ END FUNCTION
 ' points in the current font: pcgLine(1 TO pcgLineN), pcgLineLast (the last
 ' line of a paragraph), pcgLineOff (the byte of text where the line starts).
 SUB pcWrap (s AS STRING, maxW AS DOUBLE)
-    DIM p AS LONG, q AS LONG, para AS STRING, n AS LONG, i AS LONG, st AS LONG, sc AS DOUBLE
-    DIM b1 AS LONG, b2 AS LONG, b3 AS LONG, k AS LONG, cut AS LONG, e AS LONG, over AS LONG, w AS DOUBLE
-    DIM t AS STRING, poff AS LONG
-    REDIM pn(0) AS DOUBLE
+    pcWrapFirst s, maxW, 0
+END SUB
+
+' The same for the first lines only: the first most lines are right, there may be
+' more after them (0: all lines).
+SUB pcWrapFirst (s AS STRING, maxW AS DOUBLE, most AS LONG)
+    DIM p AS LONG, q AS LONG, para AS STRING, before AS LONG, part AS LONG
     pcgLineN = 0
-    t = s
     p = 1
     DO
-        q = INSTR(p, t, CHR$(10))
-        IF q THEN para = MID$(t, p, q - p) ELSE para = MID$(t, p)
-        poff = p
+        q = INSTR(p, s, CHR$(10))
+        IF q THEN para = MID$(s, p, q - p) ELSE para = MID$(s, p)
         IF RIGHT$(para, 1) = CHR$(13) THEN para = LEFT$(para, LEN(para) - 1)
         IF LEN(para) = 0 THEN
-            pcAddLine "", -1, poff
+            pcAddLine "", -1, p
         ELSE
-            sc = pcgSize / pcgFUpm(pcgFont)
-            sc = pcShape(para)
-            sc = pcgSize / pcgFUpm(pcgFont)
-            n = pcgCN
-            REDIM pn(0 TO n) AS DOUBLE
-            pn(0) = 0
-            FOR i = 1 TO n
-                pn(i) = pn(i - 1)
-                IF pcgGId(i) >= 0 THEN
-                    IF NOT (pcgGM(i) AND pcgGA(i) = 0) THEN pn(i) = pcgGX(i) + pcgGA(i)
-                END IF
-                IF i > 1 THEN pcgBrk(i) = pcBreakAt(i) ELSE pcgBrk(i) = 0
-            NEXT
-            st = 1
-            DO WHILE st <= n
-                b1 = 0: b2 = 0: b3 = 0: over = 0
-                FOR i = st TO n
-                    IF i > st THEN
-                        k = pcgBrk(i)
-                        IF k = 1 THEN b1 = i ELSE IF k = 2 THEN b2 = i ELSE IF k = 3 THEN b3 = i
-                    END IF
-                    IF pcgCp(i) <> 32 THEN
-                        w = (pn(i) - pn(st - 1)) * sc
-                        IF w > maxW + 0.001 AND i > st THEN over = i: EXIT FOR
-                    END IF
-                NEXT
-                IF over = 0 THEN
-                    cut = n + 1
-                ELSE
-                    cut = b1
-                    IF cut = 0 THEN cut = b2
-                    IF cut = 0 THEN cut = b3
-                    IF cut = 0 THEN
-                        cut = over
-                        DO WHILE cut > st + 1 AND pcgGM(cut)
-                            cut = cut - 1
-                        LOOP
-                    END IF
-                END IF
-                e = cut - 1
-                DO WHILE e > st AND pcgCp(e) = 32
-                    e = e - 1
+            before = pcgLineN: part = LEN(para)
+            IF most > 0 AND part > 4096 THEN part = 4096
+            DO
+                ' the start of a long paragraph is enough when two more lines follow the wanted ones
+                DO WHILE part < LEN(para)
+                    IF (ASC(para, part + 1) AND &HC0) <> &H80 THEN EXIT DO
+                    part = part + 1
                 LOOP
-                pcAddLine MID$(para, pcgCb(st), pcgCb(e + 1) - pcgCb(st)), (cut > n), poff + pcgCb(st) - 1
-                st = cut
-                DO WHILE st <= n AND pcgCp(st) = 32
-                    st = st + 1
-                LOOP
+                pcgLineN = before
+                pcWrapPara LEFT$(para, part), maxW, p, most
+                IF part >= LEN(para) OR pcgLineN >= most + 2 THEN EXIT DO
+                part = part * 4
             LOOP
         END IF
-        IF q = 0 THEN EXIT DO
+        IF q = 0 OR (most > 0 AND pcgLineN > most) THEN EXIT DO
         p = q + 1
+    LOOP
+END SUB
+
+' Adds the lines of one paragraph that starts at byte poff of the text.
+SUB pcWrapPara (para AS STRING, maxW AS DOUBLE, poff AS LONG, most AS LONG)
+    DIM n AS LONG, i AS LONG, st AS LONG, sc AS DOUBLE, w AS DOUBLE
+    DIM b1 AS LONG, b2 AS LONG, b3 AS LONG, k AS LONG, cut AS LONG, e AS LONG, over AS LONG
+    REDIM pn(0) AS DOUBLE
+    w = pcShape(para)
+    sc = pcgSize / pcgFUpm(pcgFont)
+    n = pcgCN
+    REDIM pn(0 TO n) AS DOUBLE
+    pn(0) = 0
+    FOR i = 1 TO n
+        pn(i) = pn(i - 1)
+        IF pcgGId(i) >= 0 THEN
+            IF NOT (pcgGM(i) AND pcgGA(i) = 0) THEN pn(i) = pcgGX(i) + pcgGA(i)
+        END IF
+        IF i > 1 THEN pcgBrk(i) = pcBreakAt(i) ELSE pcgBrk(i) = 0
+    NEXT
+    st = 1
+    DO WHILE st <= n
+        b1 = 0: b2 = 0: b3 = 0: over = 0
+        FOR i = st TO n
+            IF i > st THEN
+                k = pcgBrk(i)
+                IF k = 1 THEN b1 = i ELSE IF k = 2 THEN b2 = i ELSE IF k = 3 THEN b3 = i
+            END IF
+            IF pcgCp(i) <> 32 THEN
+                w = (pn(i) - pn(st - 1)) * sc
+                IF w > maxW + 0.001 AND i > st THEN over = i: EXIT FOR
+            END IF
+        NEXT
+        IF over = 0 THEN
+            cut = n + 1
+        ELSE
+            cut = b1
+            IF cut = 0 THEN cut = b2
+            IF cut = 0 THEN cut = b3
+            IF cut = 0 THEN
+                cut = over
+                DO WHILE cut > st + 1 AND pcgGM(cut)
+                    cut = cut - 1
+                LOOP
+            END IF
+        END IF
+        e = cut - 1
+        DO WHILE e > st AND pcgCp(e) = 32
+            e = e - 1
+        LOOP
+        pcAddLine MID$(para, pcgCb(st), pcgCb(e + 1) - pcgCb(st)), (cut > n), poff + pcgCb(st) - 1
+        IF most > 0 AND pcgLineN >= most + 2 THEN EXIT SUB
+        st = cut
+        DO WHILE st <= n AND pcgCp(st) = 32
+            st = st + 1
+        LOOP
     LOOP
 END SUB
 
@@ -2323,14 +2055,20 @@ END SUB
 ' not fit in h are not written; PdfOverflow gives that text back (for the next
 ' box). h = 0: as many lines as the text has. The cursor does not move.
 SUB PdfTextBox (x AS DOUBLE, y AS DOUBLE, w AS DOUBLE, h AS DOUBLE, s AS STRING)
-    DIM i AS LONG, lh AS DOUBLE, n AS LONG, top AS DOUBLE, used AS DOUBLE
+    DIM i AS LONG, lh AS DOUBLE, n AS LONG, top AS DOUBLE, used AS DOUBLE, fit AS _INTEGER64
     pcNeedPage
-    pcWrap s, w * pcgK
     lh = pcLineH
-    n = pcgLineN
     IF h > 0 THEN
-        IF n * lh > h * pcgK + 0.01 THEN n = INT((h * pcgK + 0.01) / lh)
+        ' the lines the box has room for and the one after them, where the overflow starts
+        fit = INT((h * pcgK + 0.01) / lh)
+        IF fit > 1000000000 THEN fit = 1000000000
+        pcWrapFirst s, w * pcgK, fit + 1
+    ELSE
+        pcWrap s, w * pcgK
+        fit = pcgLineN
     END IF
+    n = pcgLineN
+    IF n > fit THEN n = fit
     pcgOverflow = ""
     IF n < pcgLineN THEN pcgOverflow = MID$(s, pcgLineOff(n + 1))
     used = n * lh: top = y * pcgK
@@ -2555,10 +2293,31 @@ SUB PdfImage (fpath AS STRING, x AS DOUBLE, y AS DOUBLE, OPTIONAL w AS DOUBLE = 
     ELSE
         wp = w * pcgK: hp = h * pcgK
     END IF
-    pcOp "q " + pcN(wp) + " 0 0 " + pcN(hp) + " " + pcN(x * pcgK) + " " + pcN(pcPY(y * pcgK) - hp) + " cm /Im" + pcI(i) + " Do Q"
+    pcgImUsed(i) = -1
+    pcOp "q " + pcPlace(pcgImTurn(i), x * pcgK, pcPY(y * pcgK) - hp, wp, hp) + " cm /Im" + pcI(i) + " Do Q"
 END SUB
 
-' The width and height of a picture in pixels.
+' The matrix that puts a picture in the box with its bottom-left corner at (x, y) (PDF
+' points): turn is how the camera was held, as Exif numbers it (1: upright, 6: on its side...).
+FUNCTION pcPlace$ (turn AS LONG, x AS DOUBLE, y AS DOUBLE, w AS DOUBLE, h AS DOUBLE)
+    DIM m AS STRING, ox AS DOUBLE, oy AS DOUBLE
+    ox = x: oy = y
+    IF turn = 2 OR turn = 3 OR turn = 5 OR turn = 8 THEN ox = x + w
+    IF turn >= 3 AND turn <= 6 THEN oy = y + h
+    SELECT CASE turn
+        CASE 2: m = pcN(-w) + " 0 0 " + pcN(h)
+        CASE 3: m = pcN(-w) + " 0 0 " + pcN(-h)
+        CASE 4: m = pcN(w) + " 0 0 " + pcN(-h)
+        CASE 5: m = "0 " + pcN(-h) + " " + pcN(-w) + " 0"
+        CASE 6: m = "0 " + pcN(-h) + " " + pcN(w) + " 0"
+        CASE 7: m = "0 " + pcN(h) + " " + pcN(w) + " 0"
+        CASE 8: m = "0 " + pcN(h) + " " + pcN(-w) + " 0"
+        CASE ELSE: m = pcN(w) + " 0 0 " + pcN(h)
+    END SELECT
+    pcPlace$ = m + " " + pcN(ox) + " " + pcN(oy)
+END FUNCTION
+
+' The width and height of a picture in pixels, as it is drawn.
 FUNCTION PdfImageWidth& (fpath AS STRING)
     pcNeed: PdfImageWidth& = pcgImW(pcImage(fpath))
 END FUNCTION
@@ -2578,7 +2337,8 @@ FUNCTION pcImage& (fpath AS STRING)
     pcgImN = pcgImN + 1: i = pcgImN
     REDIM _PRESERVE pcgImKey(i) AS STRING, pcgImW(i) AS LONG, pcgImH(i) AS LONG, pcgImDict(i) AS STRING
     REDIM _PRESERVE pcgImData(i) AS STRING, pcgImMask(i) AS STRING, pcgImMaskDict(i) AS STRING
-    pcgImKey(i) = fpath: pcgImMask(i) = "": pcgImMaskDict(i) = ""
+    REDIM _PRESERVE pcgImUsed(i) AS LONG, pcgImTurn(i) AS LONG
+    pcgImKey(i) = fpath: pcgImMask(i) = "": pcgImMaskDict(i) = "": pcgImUsed(i) = 0: pcgImTurn(i) = 1
     IF LEFT$(d, 8) = CHR$(137) + "PNG" + CHR$(13) + CHR$(10) + CHR$(26) + CHR$(10) THEN
         pcPng i, d, fpath
     ELSEIF LEFT$(d, 2) = CHR$(255) + CHR$(216) THEN
@@ -2608,6 +2368,7 @@ SUB pcJpeg (i AS LONG, d AS STRING, what AS STRING)
                 EXIT DO
             END IF
             IF m = &HEE AND MID$(d, p + 5, 5) = "Adobe" THEN adobe = -1
+            IF m = &HE1 AND MID$(d, p + 5, 4) = "Exif" THEN pcgImTurn(i) = pcExifTurn(MID$(d, p + 11, ln - 8))
             p = p + 2 + ln
         END IF
     LOOP
@@ -2617,11 +2378,35 @@ SUB pcJpeg (i AS LONG, d AS STRING, what AS STRING)
         CASE 4: cs = "/DeviceCMYK"
         CASE ELSE: pcFail "PdfImage: " + what + ": a JPEG with" + STR$(nc) + " colour channels"
     END SELECT
-    pcgImW(i) = w: pcgImH(i) = h
+    ' a picture on its side is as wide as its rows are many
+    IF pcgImTurn(i) >= 5 THEN pcgImW(i) = h: pcgImH(i) = w ELSE pcgImW(i) = w: pcgImH(i) = h
     pcgImDict(i) = "/Type /XObject /Subtype /Image /Width " + pcI(w) + " /Height " + pcI(h) + " /ColorSpace " + cs + " /BitsPerComponent " + pcI(bpc) + " /Filter /DCTDecode"
     IF nc = 4 AND adobe THEN pcgImDict(i) = pcgImDict(i) + " /Decode [1 0 1 0 1 0 1 0]"
     pcgImData(i) = d
 END SUB
+
+' The orientation (1 to 8) in the Exif data t of a JPEG, a small TIFF file; 1 when it has none.
+FUNCTION pcExifTurn& (t AS STRING)
+    DIM le AS LONG, p AS LONG, n AS LONG, i AS LONG, v AS LONG
+    pcExifTurn& = 1
+    le = (LEFT$(t, 2) = "II")
+    p = pcExif16(t, 4, le) + 65536 * pcExif16(t, 6, le)
+    IF NOT le THEN p = pcU32(t, 4)
+    IF p < 8 OR p > LEN(t) THEN EXIT FUNCTION
+    n = pcExif16(t, p, le)
+    FOR i = 0 TO n - 1
+        IF pcExif16(t, p + 2 + 12 * i, le) = &H112 THEN
+            v = pcExif16(t, p + 10 + 12 * i, le)
+            IF v >= 1 AND v <= 8 THEN pcExifTurn& = v
+            EXIT FUNCTION
+        END IF
+    NEXT
+END FUNCTION
+
+' A 16-bit number of Exif data, in the byte order the file has.
+FUNCTION pcExif16& (t AS STRING, ofs AS LONG, le AS LONG)
+    IF le THEN pcExif16& = pcU8(t, ofs) + 256 * pcU8(t, ofs + 1) ELSE pcExif16& = pcU16(t, ofs)
+END FUNCTION
 
 ' A PNG: without transparency its compressed data goes into the PDF as it is
 ' (the PNG predictors are a /FlateDecode option); with an alpha channel or a
@@ -2630,10 +2415,11 @@ SUB pcPng (i AS LONG, d AS STRING, what AS STRING)
     DIM p AS LONG, ln AS LONG, tp AS STRING, w AS LONG, h AS LONG, bd AS LONG, ct AS LONG, il AS LONG
     DIM pal AS STRING, trns AS STRING, idat AS STRING, nc AS LONG, cs AS STRING, k AS LONG, raw AS STRING
     DIM px AS STRING, bpp AS LONG, cb AS LONG, ab AS LONG, n AS LONG, col AS STRING, alpha AS STRING, q AS LONG
-    DIM idx AS LONG, x AS LONG, y AS LONG, stride AS LONG, mask AS STRING
+    DIM idx AS LONG, x AS LONG, y AS LONG, stride AS LONG, mask AS STRING, ok AS LONG, size AS _INTEGER64
     p = 9
     DO WHILE p + 8 <= LEN(d)
         ln = pcU32(d, p - 1): tp = MID$(d, p + 4, 4)
+        IF ln < 0 OR ln > LEN(d) - p - 7 THEN pcFail "PdfImage: " + what + ": a broken PNG"
         SELECT CASE tp
             CASE "IHDR"
                 w = pcU32(d, p + 7): h = pcU32(d, p + 11): bd = pcU8(d, p + 15): ct = pcU8(d, p + 16): il = pcU8(d, p + 19)
@@ -2658,6 +2444,8 @@ SUB pcPng (i AS LONG, d AS STRING, what AS STRING)
         CASE 6: nc = 4: cs = "/DeviceRGB"
         CASE ELSE: pcFail "PdfImage: " + what + ": not a PNG colour type pagecraft knows"
     END SELECT
+    ok = (bd = 8) OR (bd = 16 AND ct <> 3) OR ((bd = 1 OR bd = 2 OR bd = 4) AND (ct = 0 OR ct = 3))
+    IF NOT ok OR il > 1 THEN pcFail "PdfImage: " + what + ": a broken PNG"
     pcgImW(i) = w: pcgImH(i) = h
     mask = ""
     IF LEN(trns) AND (ct = 0 OR ct = 2) THEN
@@ -2673,9 +2461,14 @@ SUB pcPng (i AS LONG, d AS STRING, what AS STRING)
         pcgImData(i) = idat
         EXIT SUB
     END IF
-    raw = pcInflate(idat, -1)
-    IF pcgIErr THEN pcFail "PdfImage: " + what + ": the PNG data is broken"
     bpp = nc * bd
+    ' _INFLATE$ does not say when the data is broken or cut short, but its size is known.
+    ' Deflate makes data at most 1032 times smaller, so a wrong size is seen before it takes memory.
+    size = pcPngSize(w, h, bpp, il)
+    IF size > LEN(idat) * 1032&& THEN pcFail "PdfImage: " + what + ": the PNG data is broken"
+    IF size > 536870912 OR CDBL(w) * h > 536870912 THEN pcFail "PdfImage: " + what + ": the picture is too large"
+    raw = _INFLATE$(idat, size)
+    IF LEN(raw) < size THEN pcFail "PdfImage: " + what + ": the PNG data is broken"
     px = pcPngPixels(raw, w, h, bpp, il)
     stride = (w * bpp + 7) \ 8
     IF ct = 4 OR ct = 6 THEN
@@ -2703,9 +2496,9 @@ SUB pcPng (i AS LONG, d AS STRING, what AS STRING)
     END IF
     pcgImDict(i) = "/Type /XObject /Subtype /Image /Width " + pcI(w) + " /Height " + pcI(h) + " /ColorSpace " + cs + " /BitsPerComponent " + pcI(bd) + mask
     pcgImData(i) = px
-    pcgImDict(i) = pcgImDict(i) + " /Filter /FlateDecode": pcgImData(i) = pcDeflate(px)
+    pcgImDict(i) = pcgImDict(i) + " /Filter /FlateDecode": pcgImData(i) = _DEFLATE$(px)
     IF LEN(pcgImMask(i)) THEN
-        pcgImMaskDict(i) = pcgImMaskDict(i) + " /Filter /FlateDecode": pcgImMask(i) = pcDeflate(pcgImMask(i))
+        pcgImMaskDict(i) = pcgImMaskDict(i) + " /Filter /FlateDecode": pcgImMask(i) = _DEFLATE$(pcgImMask(i))
     END IF
 END SUB
 
@@ -2716,6 +2509,33 @@ FUNCTION pcPackedAt& (s AS STRING, ofs AS LONG, x AS LONG, bd AS LONG)
     bit = x * bd
     b = ASC(s, ofs + bit \ 8 + 1)
     pcPackedAt& = _SHR(b, 8 - bd - (bit MOD 8)) AND (_SHL(1, bd) - 1)
+END FUNCTION
+
+' Pass n (1 to 7) of an interlaced PNG: its first column and row, and the steps between them.
+SUB pcPngPass (n AS LONG, x0 AS LONG, y0 AS LONG, dx AS LONG, dy AS LONG)
+    SELECT CASE n
+        CASE 1: x0 = 0: y0 = 0: dx = 8: dy = 8
+        CASE 2: x0 = 4: y0 = 0: dx = 8: dy = 8
+        CASE 3: x0 = 0: y0 = 4: dx = 4: dy = 8
+        CASE 4: x0 = 2: y0 = 0: dx = 4: dy = 4
+        CASE 5: x0 = 0: y0 = 2: dx = 2: dy = 4
+        CASE 6: x0 = 1: y0 = 0: dx = 2: dy = 2
+        CASE 7: x0 = 0: y0 = 1: dx = 1: dy = 2
+    END SELECT
+END SUB
+
+' How many bytes the rows of a PNG are, each with its filter byte.
+FUNCTION pcPngSize&& (w AS LONG, h AS LONG, bpp AS LONG, il AS LONG)
+    DIM n AS LONG, x0 AS LONG, y0 AS LONG, dx AS LONG, dy AS LONG, pw AS _INTEGER64, ph AS _INTEGER64, r AS _INTEGER64
+    pw = w
+    IF il = 0 THEN pcPngSize&& = ((pw * bpp + 7) \ 8 + 1) * h: EXIT FUNCTION
+    FOR n = 1 TO 7
+        pcPngPass n, x0, y0, dx, dy
+        pw = w: pw = (pw - x0 + dx - 1) \ dx
+        ph = h: ph = (ph - y0 + dy - 1) \ dy
+        IF pw > 0 AND ph > 0 THEN r = r + ((pw * bpp + 7) \ 8 + 1) * ph
+    NEXT
+    pcPngSize&& = r
 END FUNCTION
 
 ' The rows of a PNG without their filters, interlaced pictures put together.
@@ -2729,15 +2549,7 @@ FUNCTION pcPngPixels$ (raw AS STRING, w AS LONG, h AS LONG, bpp AS LONG, il AS L
     ob = STRING$(stride * h, 0)
     bpb = bpp \ 8
     FOR pass = 1 TO 7
-        SELECT CASE pass
-            CASE 1: x0 = 0: y0 = 0: dx = 8: dy = 8
-            CASE 2: x0 = 4: y0 = 0: dx = 8: dy = 8
-            CASE 3: x0 = 0: y0 = 4: dx = 4: dy = 8
-            CASE 4: x0 = 2: y0 = 0: dx = 4: dy = 4
-            CASE 5: x0 = 0: y0 = 2: dx = 2: dy = 4
-            CASE 6: x0 = 1: y0 = 0: dx = 2: dy = 2
-            CASE 7: x0 = 0: y0 = 1: dx = 1: dy = 2
-        END SELECT
+        pcPngPass pass, x0, y0, dx, dy
         pw = (w - x0 + dx - 1) \ dx: ph = (h - y0 + dy - 1) \ dy
         IF pw > 0 AND ph > 0 THEN
             ps = (pw * bpp + 7) \ 8
@@ -2836,6 +2648,7 @@ SUB PdfTable (widths AS STRING, OPTIONAL aligns AS STRING = "")
         IF i <= na THEN pcgTbA(i) = pcAlignOf(parts(i)) ELSE pcgTbA(i) = 0
     NEXT
     pcgTbN = n: pcgTbX = pcgX: pcgTbHead = "": pcgTbRow = 0: pcgTbOn = -1
+    pcgTbHH = 0: pcgTbHPage = 0
 END SUB
 
 ' The header row: cells separated by "|". It is written now, and again at the
@@ -2850,7 +2663,8 @@ END SUB
 
 ' A row of the table: cells separated by "|". The text of a cell wraps in its
 ' column; the row is as high as its highest cell. A row that does not fit on
-' the page goes to the next one, after the header row.
+' the page goes to the next one, after the header row; one that is higher than
+' a page goes on over as many pages as it needs.
 SUB PdfRow (cells AS STRING)
     pcNeedPage
     IF NOT pcgTbOn THEN pcFail "PdfRow: PdfTable first"
@@ -2896,29 +2710,26 @@ END SUB
 
 SUB pcTableRow (cells AS STRING, hdr AS LONG)
     DIM n AS LONG, c AS LONG, lines AS LONG, rowH AS DOUBLE, lh AS DOUBLE, pad AS DOUBLE, x AS DOUBLE, k AS LONG
-    DIM kf AS LONG, ks AS DOUBLE, kc AS STRING, tw AS DOUBLE, fill AS STRING, y0 AS DOUBLE, al AS LONG
+    DIM kf AS LONG, ks AS DOUBLE, kc AS STRING, tw AS DOUBLE, fill AS STRING, y0 AS DOUBLE
+    DIM start(1 TO 65) AS LONG, t AS LONG, done AS LONG, take AS LONG, room AS DOUBLE, top AS DOUBLE
+    REDIM ln(1 TO 32) AS STRING, lnLast(1 TO 32) AS LONG
     kf = pcgFont: ks = pcgSize: kc = pcgTextCol
     IF hdr THEN pcgFont = pcgTbHFont: pcgSize = pcgTbHSize: pcgTextCol = pcgTbHCol
     n = pcSplit(cells, "|", pcgTbCell())
     IF n > pcgTbN THEN n = pcgTbN
     pad = pcgTbPad: lh = pcLineH
+    ' the lines of cell c are ln(start(c) + 1 TO start(c + 1))
     lines = 1
     FOR c = 1 TO n
         pcWrap pcgTbCell(c), pcgTbW(c) - 2 * pad
         IF pcgLineN > lines THEN lines = pcgLineN
+        start(c) = t
+        IF t + pcgLineN > UBOUND(ln) THEN REDIM _PRESERVE ln(1 TO t + pcgLineN + 32) AS STRING, lnLast(1 TO t + pcgLineN + 32) AS LONG
+        FOR k = 1 TO pcgLineN
+            t = t + 1: ln(t) = pcgLine(k): lnLast(t) = pcgLineLast(k)
+        NEXT
     NEXT
-    rowH = lines * lh + 2 * pad
-    IF pcgY + rowH > pcgPH(pcgPage) - pcgMB + 0.01 AND pcgY > pcgMT + 0.01 THEN
-        pcBreakPage
-        pcgX = pcgTbX
-        IF NOT hdr AND LEN(pcgTbHead) THEN
-            pcgFont = kf: pcgSize = ks: pcgTextCol = kc
-            pcTableRow pcgTbHead, -1
-            pcgFont = kf: pcgSize = ks: pcgTextCol = kc
-            n = pcSplit(cells, "|", pcgTbCell())
-            IF n > pcgTbN THEN n = pcgTbN
-        END IF
-    END IF
+    start(n + 1) = t
     tw = 0
     FOR c = 1 TO pcgTbN: tw = tw + pcgTbW(c): NEXT
     fill = ""
@@ -2927,37 +2738,72 @@ SUB pcTableRow (cells AS STRING, hdr AS LONG)
     ELSEIF LEN(pcgTbStripe) AND (pcgTbRow MOD 2) = 1 THEN
         fill = pcgTbStripe
     END IF
-    y0 = pcgY
-    IF LEN(fill) THEN
-        pcSetFill fill
-        pcOp pcN(pcgTbX) + " " + pcN(pcPY(y0 + rowH)) + " " + pcN(tw) + " " + pcN(rowH) + " re f"
-    END IF
-    x = pcgTbX
-    FOR c = 1 TO pcgTbN
-        IF c <= n THEN
-            pcWrap pcgTbCell(c), pcgTbW(c) - 2 * pad
-            al = pcgTbA(c)
-            FOR k = 1 TO pcgLineN
-                pcDrawLine x + pad, y0 + pad + (k - 1) * lh, pcgTbW(c) - 2 * pad, pcgLine(k), al, pcgLineLast(k)
-            NEXT
+    ' the row in one piece, or in as many as there are pages it goes over
+    DO
+        take = lines - done
+        rowH = take * lh + 2 * pad
+        room = pcgPH(pcgPage) - pcgMB + 0.01 - pcgY
+        IF rowH > room THEN
+            top = pcgMT
+            IF NOT hdr THEN
+                top = top + pcgTbHH
+                ' a row that has room on a page of its own is not divided
+                IF done > 0 OR rowH > pcgPH(pcgPage) - pcgMB - top THEN take = INT((room - 2 * pad) / lh) ELSE take = 0
+            END IF
+            IF pcgY > top + 0.01 AND (hdr OR take < 1) THEN
+                IF NOT hdr AND done = 0 THEN pcTakeHeader
+                pcBreakPage
+                pcgX = pcgTbX
+                IF NOT hdr AND LEN(pcgTbHead) THEN pcTableRow pcgTbHead, -1
+                _CONTINUE
+            END IF
+            IF take < 1 THEN take = 1
+            rowH = take * lh + 2 * pad
         END IF
-        x = x + pcgTbW(c)
-    NEXT
-    IF pcgTbBorder = 1 THEN
-        pcSetStroke
+        y0 = pcgY
+        IF hdr THEN pcgTbHPage = pcgPage: pcgTbHTop = y0: pcgTbHAt = LEN(pcgPC(pcgPage))
+        IF LEN(fill) THEN
+            pcSetFill fill
+            pcOp pcN(pcgTbX) + " " + pcN(pcPY(y0 + rowH)) + " " + pcN(tw) + " " + pcN(rowH) + " re f"
+        END IF
         x = pcgTbX
-        FOR c = 1 TO pcgTbN
-            pcOp pcN(x) + " " + pcN(pcPY(y0 + rowH)) + " " + pcN(pcgTbW(c)) + " " + pcN(rowH) + " re S"
+        FOR c = 1 TO n
+            FOR k = 1 TO take
+                t = start(c) + done + k
+                IF t > start(c + 1) THEN EXIT FOR
+                pcDrawLine x + pad, y0 + pad + (k - 1) * lh, pcgTbW(c) - 2 * pad, ln(t), pcgTbA(c), lnLast(t)
+            NEXT
             x = x + pcgTbW(c)
         NEXT
-    ELSEIF pcgTbBorder = 2 THEN
-        pcSetStroke
-        pcOp pcN(pcgTbX) + " " + pcN(pcPY(y0)) + " m " + pcN(pcgTbX + tw) + " " + pcN(pcPY(y0)) + " l S"
-        pcOp pcN(pcgTbX) + " " + pcN(pcPY(y0 + rowH)) + " m " + pcN(pcgTbX + tw) + " " + pcN(pcPY(y0 + rowH)) + " l S"
+        IF pcgTbBorder = 1 THEN
+            pcSetStroke
+            x = pcgTbX
+            FOR c = 1 TO pcgTbN
+                pcOp pcN(x) + " " + pcN(pcPY(y0 + rowH)) + " " + pcN(pcgTbW(c)) + " " + pcN(rowH) + " re S"
+                x = x + pcgTbW(c)
+            NEXT
+        ELSEIF pcgTbBorder = 2 THEN
+            pcSetStroke
+            pcOp pcN(pcgTbX) + " " + pcN(pcPY(y0)) + " m " + pcN(pcgTbX + tw) + " " + pcN(pcPY(y0)) + " l S"
+            pcOp pcN(pcgTbX) + " " + pcN(pcPY(y0 + rowH)) + " m " + pcN(pcgTbX + tw) + " " + pcN(pcPY(y0 + rowH)) + " l S"
+        END IF
+        pcgY = y0 + rowH
+        done = done + take
+    LOOP UNTIL done >= lines
+    IF hdr THEN
+        pcgTbHH = rowH: pcgTbHBot = pcgY: pcgTbHEnd = LEN(pcgPC(pcgPage))
+    ELSE
+        pcgTbRow = pcgTbRow + 1
     END IF
-    pcgY = y0 + rowH
-    IF NOT hdr THEN pcgTbRow = pcgTbRow + 1
     pcgFont = kf: pcgSize = ks: pcgTextCol = kc
+END SUB
+
+' Takes back a header row with nothing after it: the first row goes to the next page,
+' which has the header row too.
+SUB pcTakeHeader
+    IF pcgTbHPage <> pcgPage OR pcgTbHTop <= pcgMT + 0.01 THEN EXIT SUB
+    IF pcgY <> pcgTbHBot OR LEN(pcgPC(pcgPage)) <> pcgTbHEnd THEN EXIT SUB
+    pcgPC(pcgPage) = LEFT$(pcgPC(pcgPage), pcgTbHAt)
 END SUB
 
 '-------------------------------------------------------------------------------
@@ -3005,8 +2851,10 @@ FUNCTION PdfData$
         END IF
     NEXT
     FOR i = 1 TO pcgImN
-        imObj(i) = nx
-        IF LEN(pcgImMask(i)) THEN nx = nx + 2 ELSE nx = nx + 1
+        IF pcgImUsed(i) THEN
+            imObj(i) = nx
+            IF LEN(pcgImMask(i)) THEN nx = nx + 2 ELSE nx = nx + 1
+        END IF
     NEXT
     FOR i = 1 TO pcgLkN: lkObj(i) = nx: nx = nx + 1: NEXT
     n = nx - 1
@@ -3023,7 +2871,9 @@ FUNCTION PdfData$
     NEXT
     IF LEN(s) THEN res = res + " /Font <<" + s + " >>"
     s = ""
-    FOR i = 1 TO pcgImN: s = s + " /Im" + pcI(i) + " " + pcI(imObj(i)) + " 0 R": NEXT
+    FOR i = 1 TO pcgImN
+        IF pcgImUsed(i) THEN s = s + " /Im" + pcI(i) + " " + pcI(imObj(i)) + " 0 R"
+    NEXT
     IF LEN(s) THEN res = res + " /XObject <<" + s + " >>"
     pcObj 3, res + " >>"
     dt = pcgDate
@@ -3059,6 +2909,7 @@ FUNCTION PdfData$
         END IF
     NEXT
     FOR i = 1 TO pcgImN
+        IF NOT pcgImUsed(i) THEN _CONTINUE ' only its size was asked for
         s = pcgImDict(i)
         IF LEN(pcgImMask(i)) THEN s = s + " /SMask " + pcI(imObj(i) + 1) + " 0 R"
         pcStreamObj imObj(i), s, pcgImData(i), 0
@@ -3073,7 +2924,7 @@ FUNCTION PdfData$
             IF fo > pcgPages THEN fo = pcgPages
             s = s + " /Dest [" + pcI(pageObj(fo)) + " 0 R /XYZ null null null]"
         ELSE
-            s = s + " /A << /S /URI /URI " + pcTextString(x) + " >>"
+            s = s + " /A << /S /URI /URI (" + pcEsc(pcUri(x)) + ") >>"
         END IF
         pcObj lkObj(i), s + " >>"
     NEXT
@@ -3101,7 +2952,7 @@ SUB pcStreamObj (n AS LONG, dict AS STRING, dat AS STRING, zip AS LONG)
     DIM z AS STRING, s AS STRING
     s = dict
     IF zip THEN
-        z = pcDeflate(dat)
+        z = _DEFLATE$(dat)
         s = s + " /Filter /FlateDecode"
     ELSE
         z = dat
