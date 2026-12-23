@@ -10,13 +10,6 @@
 '$IMPORT:'codemark'
 $CONSOLE:ONLY
 
-DIM font AS STRING, bold AS STRING
-' Tahoma on Windows, Loma or Garuda on Linux, Thonburi on macOS
-font = PdfFindFont("tahoma.ttf;Loma.ttf;Garuda.ttf;NotoSansThai-Regular.ttf;Thonburi.ttc;Sarabun-Regular.ttf")
-bold = PdfFindFont("tahomabd.ttf;Loma-Bold.ttf;Garuda-Bold.ttf;NotoSansThai-Bold.ttf;Sarabun-Bold.ttf")
-IF font = "" THEN PRINT "No font with Thai letters was found.": SYSTEM 1
-IF bold = "" THEN bold = font
-
 DIM item(1 TO 5) AS STRING, qty(1 TO 5) AS LONG, price(1 TO 5) AS DOUBLE
 item(1) = "กาแฟเย็น": qty(1) = 2: price(1) = 55
 item(2) = "ชาไทยปั่น": qty(2) = 1: price(2) = 60
@@ -27,8 +20,6 @@ item(5) = "ข้าวเหนียวมะม่วง (ฤดูกาล)
 PdfNew "A5"
 PdfTitle "ใบเสร็จรับเงิน เลขที่ 0042"
 PdfAuthor "ร้านกาแฟริมน้ำ"
-PdfLoadFont "thai", font
-PdfLoadFont "thai-bold", bold
 PdfMargins 12, 12, 12, 12
 
 PdfFont "thai", 8
@@ -49,9 +40,7 @@ PdfTextColor 0, 0, 0
 
 PdfAt 12, 40
 PdfFont "thai-bold", 13
-PdfAlign "center"
-PdfPrint "ใบเสร็จรับเงิน"
-PdfAlign "left"
+PdfPrint "ใบเสร็จรับเงิน", "center"
 PdfFont "thai", 9
 PdfPrint "เลขที่ 0042    วันที่ " + ThaiDate("2026-12-14") + "  เวลา 14:35 น."
 PdfSpace 2

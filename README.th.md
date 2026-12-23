@@ -13,7 +13,6 @@ $CONSOLE:ONLY
 
 PdfNew                                  ' A4 หน่วยมิลลิเมตร ขอบ 15 มม.
 PdfTitle "สวัสดี"
-PdfLoadFont "thai", PdfFindFont("tahoma.ttf;NotoSansThai-Regular.ttf;Loma.ttf;Thonburi.ttc")
 PdfPage
 PdfFont "thai", 20
 PdfPrint "สวัสดีครับ"
@@ -58,14 +57,14 @@ qbit install ./pagecraft        # หรือจากสำเนาของ 
 
 ขนาดหน้าได้แก่ `"A3"` `"A4"` `"A5"` `"A6"` `"B5"` `"Letter"` `"Legal"` หรือ `"กว้าง x สูง"` ในหน่วยของ
 `PdfUnit` เช่น `"100x150"` ต่อท้ายด้วย `" landscape"` เพื่อวางแนวนอน เช่น `PdfPage "A5 landscape"`
-หน้าในเอกสารเดียวกันมีขนาดต่างกันได้
+หน้าในเอกสารเดียวกันมีขนาดต่างกันได้ ส่วนหน้าที่เพิ่มเองเมื่อข้อความหรือตารางยาวเกินหน้าจะมีขนาดเท่าหน้าก่อนหน้า
 
 ## ข้อความ
 
 | | |
 |---|---|
 | `PdfFont name$[, size]` | ฟอนต์และขนาดเป็นพอยต์ |
-| `PdfPrint text$` | เขียนจากเคอร์เซอร์ถึงขอบขวาพร้อมตัดบรรทัด ถึงขอบล่างแล้วขึ้นหน้าใหม่ |
+| `PdfPrint text$[, how$]` | เขียนจากเคอร์เซอร์ถึงขอบขวาพร้อมตัดบรรทัด ถึงขอบล่างแล้วขึ้นหน้าใหม่ `how$` จัดแนวเฉพาะข้อความนี้ (`"center"`) |
 | `PdfText x, y, text$` | บรรทัดเดียว ไม่ตัดบรรทัด เคอร์เซอร์ไม่ขยับ |
 | `PdfTextBox x, y, w, h, text$` | ข้อความในกล่อง ส่วนที่ไม่พอดีได้คืนจาก `PdfOverflow$` |
 | `PdfAlign how$` | `"left"` `"center"` `"right"` หรือ `"justify"` |
@@ -85,12 +84,14 @@ qbit install ./pagecraft        # หรือจากสำเนาของ 
 `Courier-Bold` `Courier-Oblique` `Courier-BoldOblique` `Symbol` และ `ZapfDingbats`
 ฟอนต์เหล่านี้ไม่ได้ฝังลงไฟล์ และมีเฉพาะตัวอักษรของภาษายุโรปตะวันตก (Windows-1252)
 
-สำหรับภาษาอื่นรวมถึงภาษาไทย ให้โหลดฟอนต์ TrueType:
+ภาษาไทยใช้ฟอนต์ `"thai"` หรือ `"thai-bold"` ได้เลย ซึ่งเป็นฟอนต์ที่มีตัวอักษรไทยในเครื่องนั้น
+ส่วนฟอนต์อื่นให้โหลดไฟล์ TrueType:
 
 ```basic
-PdfLoadFont "thai", PdfFindFont("tahoma.ttf;NotoSansThai-Regular.ttf;Loma.ttf;Thonburi.ttc")
 PdfFont "thai", 14
 PdfPrint "สวัสดีครับ น้ำใจ ผู้ใหญ่ ปั้น ฟื้นฟู"
+PdfLoadFont "mine", PdfFindFont("Sarabun-Regular.ttf;segoeui.ttf;DejaVuSans.ttf")
+PdfFont "mine", 14
 ```
 
 `PdfFindFont` ค้นในโฟลเดอร์ฟอนต์ของ Windows, Linux และ macOS และคืนไฟล์แรกในรายการที่พบ (`""` ถ้าไม่พบ)

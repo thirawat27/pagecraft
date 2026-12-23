@@ -28,7 +28,7 @@
 
 ' the document
 DIM SHARED pcgReady AS LONG, pcgK AS DOUBLE
-DIM SHARED pcgDefW AS DOUBLE, pcgDefH AS DOUBLE
+DIM SHARED pcgDefW AS DOUBLE, pcgDefH AS DOUBLE, pcgDefNew AS LONG ' PdfPageSize since the last new page
 DIM SHARED pcgML AS DOUBLE, pcgMT AS DOUBLE, pcgMR AS DOUBLE, pcgMB AS DOUBLE
 DIM SHARED pcgCompress AS LONG, pcgDate AS STRING
 DIM SHARED pcgInfo(1 TO 5) AS STRING
@@ -52,10 +52,16 @@ REDIM SHARED pcgFHmtx(0) AS LONG, pcgFNumHM(0) AS LONG, pcgFLoca(0) AS LONG, pcg
 REDIM SHARED pcgFGlyf(0) AS LONG, pcgFCmap(0) AS LONG, pcgFCmapFmt(0) AS LONG, pcgFCmapSym(0) AS LONG
 REDIM SHARED pcgFGdef(0) AS LONG, pcgFMk(0) AS STRING, pcgFMap(0) AS STRING, pcgFPs(0) AS STRING
 REDIM SHARED pcgFDir(0) AS STRING, pcgFMode(0) AS LONG, pcgFGs(0) AS STRING, pcgFGl(0) AS STRING, pcgFGm(0) AS STRING, pcgFGn(0) AS STRING, pcgFMac(0) AS LONG
-DIM SHARED pcgStdW(1 TO 8, 32 TO 255) AS LONG
+DIM SHARED pcgStdW(1 TO 8, 32 TO 255) AS LONG, pcgHex2 AS STRING
 ' where marks go, as found in GPOS: font, kind, mark, base -> result, dx, dy
 DIM SHARED pcgAcK(0 TO 8191) AS _INTEGER64, pcgAcR(0 TO 8191) AS LONG, pcgAcX(0 TO 8191) AS DOUBLE
 DIM SHARED pcgAcY(0 TO 8191) AS DOUBLE, pcgAcN AS LONG
+' the glyphs of code points (with whether each is a mark) and the classes of glyphs that were
+' looked up in the fonts
+DIM SHARED pcgGcK(0 TO 4095) AS _INTEGER64, pcgGcG(0 TO 4095) AS LONG, pcgGcM(0 TO 4095) AS LONG
+DIM SHARED pcgCcK(0 TO 4095) AS _INTEGER64, pcgCcC(0 TO 4095) AS LONG
+DIM SHARED pcgWcK(0 TO 4095) AS _INTEGER64, pcgWcA(0 TO 4095) AS LONG
+DIM SHARED pcgVcK(0 TO 4095) AS _INTEGER64, pcgVcI(0 TO 4095) AS LONG
 
 ' text shaped into glyphs: code point, its byte in the text, glyph, offset and advance (font units), mark
 DIM SHARED pcgCN AS LONG
@@ -130,6 +136,7 @@ END SUB
 SUB PdfPageSize (size AS STRING)
     pcNeed
     pcSizeOf size, pcgDefW, pcgDefH
+    pcgDefNew = -1
 END SUB
 
 ' The unit of every position and size from now on: "mm" (the default), "cm",
@@ -153,7 +160,7 @@ SUB PdfMargins (leftM AS DOUBLE, topM AS DOUBLE, rightM AS DOUBLE, bottomM AS DO
 END SUB
 
 ' Adds a page and goes to its top-left margin. size: as for PdfPageSize, for
-' this page only ("" or left out: the size of PdfPageSize).
+' this page and those its text and tables go on to ("" or left out: the size of PdfPageSize).
 SUB PdfPage (OPTIONAL size AS STRING = "")
     DIM w AS DOUBLE, h AS DOUBLE
     pcNeed
@@ -161,7 +168,7 @@ SUB PdfPage (OPTIONAL size AS STRING = "")
     pcgPages = pcgPages + 1
     REDIM _PRESERVE pcgPW(pcgPages) AS DOUBLE, pcgPH(pcgPages) AS DOUBLE, pcgPC(pcgPages) AS STRING
     pcgPW(pcgPages) = w: pcgPH(pcgPages) = h: pcgPC(pcgPages) = ""
-    pcgPage = pcgPages
+    pcgPage = pcgPages: pcgDefNew = 0
     pcEmitReset
     pcgX = pcgML: pcgY = pcgMT
 END SUB
@@ -315,6 +322,11 @@ END FUNCTION
 
 FUNCTION pcClamp# (v AS DOUBLE)
     IF v < 0 THEN pcClamp# = 0 ELSE IF v > 255 THEN pcClamp# = 255 ELSE pcClamp# = v
+END FUNCTION
+
+' (LEN of an element of a string array copies the whole string first)
+FUNCTION pcLen& (s AS STRING)
+    pcLen& = LEN(s)
 END FUNCTION
 
 ' Big-endian numbers in a string (off counts from 0, as in font tables).
@@ -550,14 +562,31 @@ END FUNCTION
 ' Courier-Oblique, Courier-BoldOblique, Symbol, ZapfDingbats; or the name given
 ' to PdfLoadFont. Letters may be in any case. The standard fonts are not
 ' embedded and only have the characters of Windows-1252 (Western European).
+' "thai" and "thai-bold" need no PdfLoadFont: a Thai font of this computer.
 SUB PdfFont (fontName AS STRING, OPTIONAL size AS DOUBLE = 0)
     DIM f AS LONG
     pcNeed
     f = pcFindFont(fontName)
+    IF f = 0 THEN f = pcThaiFont(fontName)
     IF f = 0 THEN pcFail "PdfFont: no font called " + fontName + " (PdfLoadFont loads a .ttf file)"
     pcgFont = f
     IF size > 0 THEN pcgSize = size
 END SUB
+
+' "thai" and "thai-bold" without a PdfLoadFont: a font with Thai letters of this computer
+' (Tahoma on Windows, Loma or Garuda on Linux, Thonburi on macOS). 0 for other names.
+FUNCTION pcThaiFont& (fontName AS STRING)
+    DIM k AS STRING, p AS STRING, plain AS STRING
+    pcThaiFont& = 0
+    k = LCASE$(LTRIM$(RTRIM$(fontName)))
+    IF k <> "thai" AND k <> "thai-bold" THEN EXIT FUNCTION
+    plain = "tahoma.ttf;Loma.ttf;Garuda.ttf;NotoSansThai-Regular.ttf;Thonburi.ttc;Sarabun-Regular.ttf"
+    IF k = "thai-bold" THEN p = PdfFindFont("tahomabd.ttf;Loma-Bold.ttf;Garuda-Bold.ttf;NotoSansThai-Bold.ttf;Sarabun-Bold.ttf")
+    IF p = "" THEN p = PdfFindFont(plain)
+    IF p = "" THEN pcFail "PdfFont: found no font with Thai letters on this computer (PdfLoadFont loads a .ttf file)"
+    PdfLoadFont k, p
+    pcThaiFont& = pcFindFont(k)
+END FUNCTION
 
 ' The size of the text from now on, in points.
 SUB PdfFontSize (size AS DOUBLE)
@@ -689,6 +718,8 @@ SUB pcStdFonts
             pcgStdW(k, c) = VAL("&H" + MID$(s, (c - 32) * 3 + 1, 3))
         NEXT
     NEXT
+    pcgHex2 = ""
+    FOR c = 0 TO 255: pcgHex2 = pcgHex2 + RIGHT$("0" + HEX$(c), 2): NEXT
     pcgFSpace(1) = pcgStdW(1, 32): pcgFSpace(2) = pcgStdW(2, 32)
 END SUB
 
@@ -702,7 +733,7 @@ END FUNCTION
 FUNCTION pcWinAnsi& (cp AS LONG)
     DIM r AS LONG
     IF cp = 9 THEN pcWinAnsi& = 32: EXIT FUNCTION
-    IF cp < 32 OR cp = 127 THEN pcWinAnsi& = -1: EXIT FUNCTION
+    IF cp < 32 OR cp = 127 OR cp = &HAD THEN pcWinAnsi& = -1: EXIT FUNCTION
     IF cp < 127 OR (cp >= 160 AND cp <= 255) THEN pcWinAnsi& = cp: EXIT FUNCTION
     SELECT CASE cp
         CASE &H20AC: r = &H80
@@ -892,14 +923,26 @@ FUNCTION pcPsName$ (ps AS STRING, fallback AS STRING)
 END FUNCTION
 
 ' The glyph of code point cp in TrueType font f (0 when it has none).
-FUNCTION pcGid& (f AS LONG, cpIn AS LONG)
+FUNCTION pcGid& (f AS LONG, cp AS LONG)
+    DIM key AS _INTEGER64, h AS LONG
+    key = f * 4294967296&& + cp + 1
+    h = (cp XOR f * 977) AND 4095
+    IF pcgGcK(h) <> key THEN
+        pcgGcG(h) = pcGidFind(f, cp): pcgGcK(h) = key
+        IF pcgFGdef(f) THEN pcgGcM(h) = (pcGClass(f, pcgGcG(h)) = 3) ELSE pcgGcM(h) = pcCpMark(cp)
+        IF pcgGcM(h) = 0 AND pcCpMark(cp) AND pcAdv(f, pcgGcG(h)) = 0 THEN pcgGcM(h) = -1
+    END IF
+    pcGid& = pcgGcG(h)
+END FUNCTION
+
+FUNCTION pcGidFind& (f AS LONG, cpIn AS LONG)
     DIM t AS LONG, segX2 AS LONG, lo AS LONG, hi AS LONG, md AS LONG, e AS LONG, st AS LONG
     DIM delta AS LONG, ro AS LONG, g AS LONG, n AS LONG, gs AS LONG, ge AS LONG, cp AS LONG
     cp = cpIn
     t = pcgFCmap(f)
     IF pcgFCmapSym(f) AND cp < 256 THEN cp = cp + &HF000&
     IF pcgFCmapFmt(f) = 4 THEN
-        IF cp > 65535 THEN pcGid& = 0: EXIT FUNCTION
+        IF cp > 65535 THEN pcGidFind& = 0: EXIT FUNCTION
         segX2 = pcU16(pcgFData(f), t + 6)
         lo = 0: hi = segX2 \ 2 - 1
         DO WHILE lo < hi
@@ -908,7 +951,7 @@ FUNCTION pcGid& (f AS LONG, cpIn AS LONG)
         LOOP
         e = pcU16(pcgFData(f), t + 14 + lo * 2)
         st = pcU16(pcgFData(f), t + 16 + segX2 + lo * 2)
-        IF cp > e OR cp < st THEN pcGid& = 0: EXIT FUNCTION
+        IF cp > e OR cp < st THEN pcGidFind& = 0: EXIT FUNCTION
         delta = pcU16(pcgFData(f), t + 16 + 2 * segX2 + lo * 2)
         ro = pcU16(pcgFData(f), t + 16 + 3 * segX2 + lo * 2)
         IF ro = 0 THEN
@@ -920,7 +963,8 @@ FUNCTION pcGid& (f AS LONG, cpIn AS LONG)
     ELSE
         n = pcU32(pcgFData(f), t + 12)
         ' a damaged font may say it has more groups than it has bytes
-        IF n > (LEN(pcgFData(f)) - t) \ 12 THEN n = (LEN(pcgFData(f)) - t) \ 12
+        lo = (pcLen(pcgFData(f)) - t) \ 12
+        IF n > lo THEN n = lo
         lo = 0: hi = n - 1: g = 0
         DO WHILE lo <= hi
             md = (lo + hi) \ 2
@@ -935,16 +979,21 @@ FUNCTION pcGid& (f AS LONG, cpIn AS LONG)
         LOOP
     END IF
     IF g >= pcgFNumG(f) THEN g = 0
-    pcGid& = g
+    pcGidFind& = g
 END FUNCTION
 
 ' The advance width of glyph g (font units).
 FUNCTION pcAdv& (f AS LONG, gIn AS LONG)
-    DIM g AS LONG
+    DIM g AS LONG, key AS _INTEGER64, h AS LONG
     g = gIn
     IF g < 0 THEN pcAdv& = 0: EXIT FUNCTION
-    IF g >= pcgFNumHM(f) THEN g = pcgFNumHM(f) - 1
-    pcAdv& = pcU16(pcgFData(f), pcgFHmtx(f) + 4 * g)
+    key = f * 4294967296&& + g + 1
+    h = (g XOR f * 977) AND 4095
+    IF pcgWcK(h) <> key THEN
+        IF g >= pcgFNumHM(f) THEN g = pcgFNumHM(f) - 1
+        pcgWcA(h) = pcU16(pcgFData(f), pcgFHmtx(f) + 4 * g): pcgWcK(h) = key
+    END IF
+    pcAdv& = pcgWcA(h)
 END FUNCTION
 
 ' Where the outline of glyph g starts in glyf and how long it is.
@@ -973,7 +1022,12 @@ END FUNCTION
 
 ' The class of glyph g in GDEF (1 base, 2 ligature, 3 mark, 4 component; 0 unknown).
 FUNCTION pcGClass& (f AS LONG, g AS LONG)
-    IF pcgFGdef(f) = 0 THEN pcGClass& = 0 ELSE pcGClass& = pcClassOf(f, pcgFGdef(f), g)
+    DIM key AS _INTEGER64, h AS LONG
+    IF pcgFGdef(f) = 0 THEN pcGClass& = 0: EXIT FUNCTION
+    key = f * 4294967296&& + g + 1
+    h = (g XOR f * 977) AND 4095
+    IF pcgCcK(h) <> key THEN pcgCcC(h) = pcClassOf(f, pcgFGdef(f), g): pcgCcK(h) = key
+    pcGClass& = pcgCcC(h)
 END FUNCTION
 
 ' The class of glyph g in the ClassDef table at t.
@@ -1012,9 +1066,18 @@ END FUNCTION
 
 ' The index of glyph g in a Coverage table (-1 when it is not covered).
 FUNCTION pcCov& (f AS LONG, t AS LONG, g AS LONG)
+    DIM key AS _INTEGER64, h AS LONG
+    IF g < 0 THEN pcCov& = -1: EXIT FUNCTION
+    key = (f * 4294967296&& + t) * 65536 + g + 1
+    h = (t * 31&& + g * 7&& + f * 977) AND 4095
+    IF pcgVcK(h) <> key THEN pcgVcI(h) = pcCovFind(f, t, g): pcgVcK(h) = key
+    pcCov& = pcgVcI(h)
+END FUNCTION
+
+FUNCTION pcCovFind& (f AS LONG, t AS LONG, g AS LONG)
     DIM n AS LONG, lo AS LONG, hi AS LONG, md AS LONG, v AS LONG
     n = pcU16(pcgFData(f), t + 2): lo = 0: hi = n - 1
-    pcCov& = -1
+    pcCovFind& = -1
     IF pcU16(pcgFData(f), t) = 1 THEN
         DO WHILE lo <= hi
             md = (lo + hi) \ 2: v = pcU16(pcgFData(f), t + 4 + md * 2)
@@ -1023,7 +1086,7 @@ FUNCTION pcCov& (f AS LONG, t AS LONG, g AS LONG)
             ELSEIF g > v THEN
                 lo = md + 1
             ELSE
-                pcCov& = md: EXIT FUNCTION
+                pcCovFind& = md: EXIT FUNCTION
             END IF
         LOOP
     ELSE
@@ -1034,7 +1097,7 @@ FUNCTION pcCov& (f AS LONG, t AS LONG, g AS LONG)
             ELSEIF g > pcU16(pcgFData(f), t + 6 + md * 6) THEN
                 lo = md + 1
             ELSE
-                pcCov& = pcU16(pcgFData(f), t + 8 + md * 6) + g - pcU16(pcgFData(f), t + 4 + md * 6): EXIT FUNCTION
+                pcCovFind& = pcU16(pcgFData(f), t + 8 + md * 6) + g - pcU16(pcgFData(f), t + 4 + md * 6): EXIT FUNCTION
             END IF
         LOOP
     END IF
@@ -1100,6 +1163,7 @@ END FUNCTION
 SUB pcAttachClear
     DIM i AS LONG
     FOR i = 0 TO 8191: pcgAcK(i) = 0: NEXT
+    FOR i = 0 TO 4095: pcgGcK(i) = 0: pcgCcK(i) = 0: pcgWcK(i) = 0: pcgVcK(i) = 0: NEXT
     pcgAcN = 0
 END SUB
 
@@ -1171,7 +1235,17 @@ FUNCTION pcShape# (s AS STRING)
     n = 0: i = 1
     DO WHILE i <= LEN(s)
         n = n + 1
-        IF raw THEN cp = ASC(s, i): nx = i + 1 ELSE cp = pcUtf8(s, i, nx)
+        cp = ASC(s, i): nx = i + 1
+        IF cp >= 128 AND NOT raw THEN
+            ' Thai, the most frequent text of 3 bytes, is read here
+            j = 0
+            IF cp = 224 AND i + 2 <= LEN(s) THEN j = ASC(s, i + 1): k = ASC(s, i + 2)
+            IF (j = 184 OR j = 185) AND (k AND 192) = 128 THEN
+                cp = (j AND 63) * 64 + (k AND 63): nx = i + 3
+            ELSE
+                cp = pcUtf8(s, i, nx)
+            END IF
+        END IF
         pcgCp(n) = cp: pcgCb(n) = i: i = nx
     LOOP
     pcgCb(n + 1) = LEN(s) + 1: pcgCp(n + 1) = 0: pcgCp(0) = 0
@@ -1179,13 +1253,15 @@ FUNCTION pcShape# (s AS STRING)
     pn = 0
     IF pcgFType(f) = 1 THEN
         FOR i = 1 TO n
-            IF raw THEN j = pcgCp(i) ELSE j = pcWinAnsi(pcgCp(i))
-            IF j >= 0 THEN
-                IF pcStdWidth(f, j) = 0 AND NOT raw THEN j = 63
+            j = pcgCp(i)
+            IF j < 32 OR j > 126 THEN IF NOT raw THEN j = pcWinAnsi(j)
+            k = 0
+            IF j >= 32 AND j <= 255 THEN
+                IF pcgFBase(f) THEN k = pcgStdW(pcgFBase(f), j) ELSE k = 600
             END IF
-            pcgGId(i) = j: pcgGY(i) = 0: pcgGM(i) = 0: pcgGX(i) = pn
-            IF j >= 0 THEN pcgGA(i) = pcStdWidth(f, j) ELSE pcgGA(i) = 0
-            pn = pn + pcgGA(i)
+            IF k = 0 AND j >= 0 AND NOT raw THEN j = 63: k = pcStdWidth(f, j)
+            pcgGId(i) = j: pcgGY(i) = 0: pcgGM(i) = 0: pcgGX(i) = pn: pcgGA(i) = k
+            pn = pn + k
         NEXT
         pcShape# = pn: EXIT FUNCTION
     END IF
@@ -1193,16 +1269,14 @@ FUNCTION pcShape# (s AS STRING)
     FOR i = 1 TO n
         cp = pcgCp(i)
         SELECT CASE cp
-            CASE 0 TO 8, 10 TO 31, &H200B TO &H200D, &HFEFF&, &HAD: pcgGId(i) = -1
-            CASE 9: pcgGId(i) = pcGid(f, 32)
-            CASE ELSE: pcgGId(i) = pcGid(f, cp)
+            CASE 0 TO 8, 10 TO 31, &H200B TO &H200D, &HFEFF&, &HAD: pcgGId(i) = -1: pcgGM(i) = 0
+            CASE 9: pcgGId(i) = pcGid(f, 32): pcgGM(i) = (pcGClass(f, pcgGId(i)) = 3)
+            CASE ELSE
+                ' most letters were looked up before: read what pcGid keeps
+                j = (cp XOR f * 977) AND 4095
+                IF pcgGcK(j) = f * 4294967296&& + cp + 1 THEN pcgGId(i) = pcgGcG(j) ELSE pcgGId(i) = pcGid(f, cp)
+                pcgGM(i) = pcgGcM(j)
         END SELECT
-        IF pcgGId(i) >= 0 THEN
-            IF pcgFGdef(f) THEN pcgGM(i) = (pcGClass(f, pcgGId(i)) = 3) ELSE pcgGM(i) = pcCpMark(cp)
-            IF pcgGM(i) = 0 AND pcCpMark(cp) AND pcAdv(f, pcgGId(i)) = 0 THEN pcgGM(i) = -1
-        ELSE
-            pcgGM(i) = 0
-        END IF
     NEXT
     j = 0: k = 0
     FOR i = 1 TO n
@@ -1212,7 +1286,10 @@ FUNCTION pcShape# (s AS STRING)
     IF k AND LEN(pcgFGl(f)) > 0 THEN pcSubstitute f, pcgFGl(f), pcgFGn(f)
     IF (j OR k) AND (LEN(pcgFGs(f)) > 0 OR LEN(pcgFGl(f)) > 0) THEN
         FOR i = 1 TO n
-            IF pcgGId(i) >= 0 AND pcgFGdef(f) <> 0 THEN pcgGM(i) = (pcGClass(f, pcgGId(i)) = 3) OR (pcgGM(i) AND pcCpMark(pcgCp(i)))
+            IF pcgGId(i) >= 0 AND pcgFGdef(f) <> 0 THEN
+                IF pcgGM(i) THEN pcgGM(i) = pcCpMark(pcgCp(i))
+                IF pcgGM(i) = 0 THEN pcgGM(i) = (pcGClass(f, pcgGId(i)) = 3)
+            END IF
         NEXT
     END IF
     IF mode = 2 THEN pcThaiPua f
@@ -1222,7 +1299,10 @@ FUNCTION pcShape# (s AS STRING)
         pcgGY(i) = 0: pcgGX(i) = pn: pcgGA(i) = 0
         IF pcgGId(i) < 0 THEN _CONTINUE
         IF NOT pcgGM(i) THEN
-            pcgGA(i) = pcAdv(f, pcgGId(i)): pn = pn + pcgGA(i)
+            ' (what pcAdv keeps)
+            j = (pcgGId(i) XOR f * 977) AND 4095
+            IF pcgWcK(j) = f * 4294967296&& + pcgGId(i) + 1 THEN pcgGA(i) = pcgWcA(j) ELSE pcgGA(i) = pcAdv(f, pcgGId(i))
+            pn = pn + pcgGA(i)
             bs = i: pm = 0: pu = 0: hasUp = 0
             _CONTINUE
         END IF
@@ -1711,7 +1791,7 @@ END FUNCTION
 SUB pcDrawGlyphs (x AS DOUBLE, yb AS DOUBLE, extra AS DOUBLE)
     DIM f AS LONG, i AS LONG, sc AS DOUBLE, ob AS STRING, hx AS STRING, pn AS DOUBLE, ex AS DOUBLE
     DIM target AS DOUBLE, adj AS DOUBLE, rise AS DOUBLE, dy AS DOUBLE, w AS DOUBLE, lim AS DOUBLE, g AS LONG
-    DIM cid AS LONG, one AS DOUBLE, tol AS DOUBLE
+    DIM cid AS LONG, one AS DOUBLE, tol AS DOUBLE, cp AS LONG, was AS LONG
     f = pcgFont
     IF pcgCN = 0 THEN EXIT SUB
     pcgFUsed(f) = -1
@@ -1745,14 +1825,18 @@ SUB pcDrawGlyphs (x AS DOUBLE, yb AS DOUBLE, extra AS DOUBLE)
                 ob = ob + "] TJ " + pcN(dy) + " Ts [": rise = dy
             END IF
             IF pcgFType(f) = 1 THEN
-                hx = hx + RIGHT$("0" + HEX$(g), 2)
-                w = pcStdWidth(f, g)
+                hx = hx + MID$(pcgHex2, g * 2 + 1, 2)
+                w = pcgGA(i)
             ELSE
                 hx = hx + pcHex4(g)
                 w = INT(pcAdv(f, g) * sc + 0.5)
                 cid = g * 4 + 1
                 ' glyph 0 is the box for every letter the font has not: it stands for none of them
-                IF g > 0 AND CVL(MID$(pcgFMap(f), cid, 4)) = 0 THEN MID$(pcgFMap(f), cid, 4) = MKL$(pcgCp(i))
+                IF g > 0 THEN
+                    cp = pcgCp(i): was = CVL(MID$(pcgFMap(f), cid, 4))
+                    IF cp = 9 THEN cp = 32
+                    IF cp <> was THEN IF was = 0 OR pcPlainer(cp, was) THEN MID$(pcgFMap(f), cid, 4) = MKL$(cp)
+                END IF
             END IF
             pn = pn + w
         END IF
@@ -1763,6 +1847,18 @@ SUB pcDrawGlyphs (x AS DOUBLE, yb AS DOUBLE, extra AS DOUBLE)
     IF rise <> 0 THEN ob = ob + " 0 Ts"
     pcOp ob + " ET"
 END SUB
+
+' Is character a plainer than b, which has the same glyph in the font (a space and a no-break
+' space)? The glyph is copied from the PDF as the plainer one.
+FUNCTION pcPlainer& (a AS LONG, b AS LONG)
+    SELECT CASE b
+        CASE IS < 128: pcPlainer& = 0
+        ' ohm, angstrom, increment and bullet operator; compatibility and presentation forms
+        CASE &H2126, &H212B, &H2206, &H2219, IS >= &HF900&: pcPlainer& = (a < b)
+        CASE &H2E80 TO &H2FDF: pcPlainer& = (a > &H2FDF AND a < &HF900&) ' Chinese radicals
+        CASE ELSE: pcPlainer& = (a < 128)
+    END SELECT
+END FUNCTION
 
 ' The width of text in the current font, in points.
 FUNCTION pcWidthPt# (s AS STRING)
@@ -1880,7 +1976,13 @@ SUB pcWrapPara (para AS STRING, maxW AS DOUBLE, poff AS LONG, most AS LONG)
         IF pcgGId(i) >= 0 THEN
             IF NOT (pcgGM(i) AND pcgGA(i) = 0) THEN pn(i) = pcgGX(i) + pcgGA(i)
         END IF
-        IF i > 1 THEN pcgBrk(i) = pcBreakAt(i) ELSE pcgBrk(i) = 0
+        IF i = 1 THEN
+            pcgBrk(i) = 0
+        ELSEIF pcgCp(i) >= 97 AND pcgCp(i) <= 122 AND pcgCp(i - 1) >= 97 AND pcgCp(i - 1) <= 122 THEN
+            pcgBrk(i) = 3
+        ELSE
+            pcgBrk(i) = pcBreakAt(i)
+        END IF
     NEXT
     st = 1
     DO WHILE st <= n
@@ -2022,31 +2124,52 @@ SUB PdfText (x AS DOUBLE, y AS DOUBLE, s AS STRING)
     END SELECT
 END SUB
 
-' Writes text from the cursor to the right margin, wrapped, aligned by
-' PdfAlign, and goes to the line after it. A new page begins when the bottom
-' margin is reached. CHR$(10) starts a new paragraph; "" is an empty line.
-SUB PdfPrint (s AS STRING)
-    DIM i AS LONG, lh AS DOUBLE, w AS DOUBLE
+' Writes text from the cursor to the right margin, wrapped, aligned by how or
+' PdfAlign, and goes to the line after it. A new page of the same size begins when
+' the bottom margin is reached. CHR$(10) starts a new paragraph; "" is an empty line.
+SUB PdfPrint (s AS STRING, OPTIONAL how AS STRING = "")
+    DIM i AS LONG, lh AS DOUBLE, w AS DOUBLE, ofs AS LONG, al AS LONG
     pcNeedPage
-    w = pcgPW(pcgPage) - pcgMR - pcgX
-    IF w < pcgSize THEN w = pcgSize
+    IF LEN(how) THEN al = pcAlignOf(how) ELSE al = pcgAlign
+    w = pcPrintW
     pcWrap s, w
     lh = pcLineH
-    FOR i = 1 TO pcgLineN
-        IF pcgY + lh > pcgPH(pcgPage) - pcgMB + 0.01 AND pcgY > pcgMT + 0.01 THEN pcBreakPage
-        pcDrawLine pcgX, pcgY, w, pcgLine(i), pcgAlign, pcgLineLast(i)
+    i = 1
+    DO WHILE i <= pcgLineN
+        IF pcgY + lh > pcgPH(pcgPage) - pcgMB + 0.01 AND pcgY > pcgMT + 0.01 THEN
+            pcBreakPage
+            IF pcPrintW <> w THEN
+                ' the next page was there already and has another width: the rest is wrapped again
+                w = pcPrintW: ofs = ofs + pcgLineOff(i) - 1
+                pcWrap MID$(s, ofs + 1), w
+                i = 1
+            END IF
+        END IF
+        pcDrawLine pcgX, pcgY, w, pcgLine(i), al, pcgLineLast(i)
         pcgY = pcgY + lh
-    NEXT
+        i = i + 1
+    LOOP
 END SUB
 
-' A new page for text that goes on, at the same x.
+' The width of the lines of PdfPrint: from the cursor to the right margin.
+FUNCTION pcPrintW#
+    DIM w AS DOUBLE
+    w = pcgPW(pcgPage) - pcgMR - pcgX
+    IF w < pcgSize THEN w = pcgSize
+    pcPrintW# = w
+END FUNCTION
+
+' The next page for text and tables that go on, at the same x. A page added here has the
+' size of the page before it, which the lines and columns were made for, unless PdfPageSize
+' was used since then.
 SUB pcBreakPage
-    DIM x AS DOUBLE
-    x = pcgX
+    DIM x AS DOUBLE, n AS LONG, defNew AS LONG
+    x = pcgX: n = pcgPage: defNew = pcgDefNew
     IF pcgPage < pcgPages THEN
         pcgPage = pcgPage + 1: pcEmitReset: pcgY = pcgMT
     ELSE
         PdfPage
+        IF defNew = 0 THEN pcgPW(pcgPage) = pcgPW(n): pcgPH(pcgPage) = pcgPH(n)
     END IF
     pcgX = x
 END SUB
@@ -2372,6 +2495,7 @@ SUB pcJpeg (i AS LONG, d AS STRING, what AS STRING)
             p = p + 2 + ln
         END IF
     LOOP
+    IF w = 0 OR h = 0 THEN pcFail "PdfImage: " + what + ": no picture size in the JPEG"
     SELECT CASE nc
         CASE 1: cs = "/DeviceGray"
         CASE 3: cs = "/DeviceRGB"
@@ -2455,17 +2579,21 @@ SUB pcPng (i AS LONG, d AS STRING, what AS STRING)
         NEXT
         mask = RTRIM$(mask) + "]"
     END IF
-    IF il = 0 AND ct <> 4 AND ct <> 6 AND NOT (ct = 3 AND LEN(trns) > 0) THEN
-        pcgImDict(i) = "/Type /XObject /Subtype /Image /Width " + pcI(w) + " /Height " + pcI(h) + " /ColorSpace " + cs + " /BitsPerComponent " + pcI(bd) + mask
-        pcgImDict(i) = pcgImDict(i) + " /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors " + pcI(nc) + " /BitsPerComponent " + pcI(bd) + " /Columns " + pcI(w) + " >>"
-        pcgImData(i) = idat
-        EXIT SUB
-    END IF
     bpp = nc * bd
     ' _INFLATE$ does not say when the data is broken or cut short, but its size is known.
     ' Deflate makes data at most 1032 times smaller, so a wrong size is seen before it takes memory.
     size = pcPngSize(w, h, bpp, il)
     IF size > LEN(idat) * 1032&& THEN pcFail "PdfImage: " + what + ": the PNG data is broken"
+    IF il = 0 AND ct <> 4 AND ct <> 6 AND NOT (ct = 3 AND LEN(trns) > 0) THEN
+        ' only looked at, to find a broken picture (more than 512 MB of pixels go in as they are)
+        IF size <= 536870912 THEN
+            IF LEN(_INFLATE$(idat, size)) < size THEN pcFail "PdfImage: " + what + ": the PNG data is broken"
+        END IF
+        pcgImDict(i) = "/Type /XObject /Subtype /Image /Width " + pcI(w) + " /Height " + pcI(h) + " /ColorSpace " + cs + " /BitsPerComponent " + pcI(bd) + mask
+        pcgImDict(i) = pcgImDict(i) + " /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors " + pcI(nc) + " /BitsPerComponent " + pcI(bd) + " /Columns " + pcI(w) + " >>"
+        pcgImData(i) = idat
+        EXIT SUB
+    END IF
     IF size > 536870912 OR CDBL(w) * h > 536870912 THEN pcFail "PdfImage: " + what + ": the picture is too large"
     raw = _INFLATE$(idat, size)
     IF LEN(raw) < size THEN pcFail "PdfImage: " + what + ": the PNG data is broken"
@@ -2576,7 +2704,7 @@ END FUNCTION
 ' Undoes the PNG filters of h rows of stride bytes that start at byte pos of raw.
 FUNCTION pcUnfilter$ (raw AS STRING, rp AS LONG, stride AS LONG, h AS LONG, bpp AS LONG)
     DIM ob AS STRING, y AS LONG, ft AS LONG, i AS LONG, bpb AS LONG, ro AS LONG, po AS LONG
-    DIM a AS LONG, b AS LONG, c AS LONG, x AS LONG, v AS LONG, pa AS LONG, pb AS LONG, pc AS LONG, pp AS LONG
+    DIM a AS LONG, b AS LONG, c AS LONG, pa AS LONG, pb AS LONG, pc AS LONG
     ob = STRING$(stride * h, 0)
     bpb = (bpp + 7) \ 8
     FOR y = 0 TO h - 1
@@ -2584,29 +2712,40 @@ FUNCTION pcUnfilter$ (raw AS STRING, rp AS LONG, stride AS LONG, h AS LONG, bpp 
         ft = ASC(raw, rp): rp = rp + 1
         ro = y * stride: po = ro - stride
         IF rp + stride - 1 > LEN(raw) THEN EXIT FOR
-        FOR i = 1 TO stride
-            x = ASC(raw, rp + i - 1)
-            IF i > bpb THEN a = ASC(ob, ro + i - bpb) ELSE a = 0
-            IF y > 0 THEN b = ASC(ob, po + i) ELSE b = 0
-            IF y > 0 AND i > bpb THEN c = ASC(ob, po + i - bpb) ELSE c = 0
-            SELECT CASE ft
-                CASE 0: v = x
-                CASE 1: v = x + a
-                CASE 2: v = x + b
-                CASE 3: v = x + (a + b) \ 2
-                CASE 4
-                    pp = a + b - c: pa = ABS(pp - a): pb = ABS(pp - b): pc = ABS(pp - c)
-                    IF pa <= pb AND pa <= pc THEN
-                        v = x + a
-                    ELSEIF pb <= pc THEN
-                        v = x + b
-                    ELSE
-                        v = x + c
+        ' without a row above, its bytes count as 0
+        IF y = 0 THEN
+            IF ft = 2 THEN ft = 0
+            IF ft = 4 THEN ft = 1
+        END IF
+        SELECT CASE ft
+            CASE 1
+                FOR i = 1 TO bpb: ASC(ob, ro + i) = ASC(raw, rp + i - 1): NEXT
+                FOR i = bpb + 1 TO stride
+                    ASC(ob, ro + i) = (ASC(raw, rp + i - 1) + ASC(ob, ro + i - bpb)) AND 255
+                NEXT
+            CASE 2
+                FOR i = 1 TO stride
+                    ASC(ob, ro + i) = (ASC(raw, rp + i - 1) + ASC(ob, po + i)) AND 255
+                NEXT
+            CASE 3
+                FOR i = 1 TO stride
+                    IF i > bpb THEN a = ASC(ob, ro + i - bpb) ELSE a = 0
+                    IF y > 0 THEN b = ASC(ob, po + i) ELSE b = 0
+                    ASC(ob, ro + i) = (ASC(raw, rp + i - 1) + (a + b) \ 2) AND 255
+                NEXT
+            CASE 4
+                FOR i = 1 TO bpb: ASC(ob, ro + i) = (ASC(raw, rp + i - 1) + ASC(ob, po + i)) AND 255: NEXT
+                FOR i = bpb + 1 TO stride
+                    a = ASC(ob, ro + i - bpb): b = ASC(ob, po + i): c = ASC(ob, po + i - bpb)
+                    pa = ABS(b - c): pb = ABS(a - c): pc = ABS(a + b - c - c)
+                    IF pa > pb OR pa > pc THEN
+                        IF pb <= pc THEN a = b ELSE a = c
                     END IF
-                CASE ELSE: v = x
-            END SELECT
-            ASC(ob, ro + i) = v AND 255
-        NEXT
+                    ASC(ob, ro + i) = (ASC(raw, rp + i - 1) + a) AND 255
+                NEXT
+            CASE ELSE
+                MID$(ob, ro + 1, stride) = MID$(raw, rp, stride)
+        END SELECT
         rp = rp + stride
     NEXT
     pcUnfilter$ = ob

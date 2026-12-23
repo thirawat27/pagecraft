@@ -37,14 +37,14 @@ across, `" portrait"` up and down. Letters may be in any case.
 
 | | |
 |---|---|
-| `PdfFont name$[, size]` | the font from now on (a standard font, or one loaded with `PdfLoadFont`), and its size in points; the size stays when it is left out. 11 point Helvetica at the start |
+| `PdfFont name$[, size]` | the font from now on (a standard font, or one loaded with `PdfLoadFont`), and its size in points; the size stays when it is left out. 11 point Helvetica at the start. `"thai"` and `"thai-bold"` need no `PdfLoadFont`: they are a font with Thai letters of this computer (Tahoma, Loma, Garuda, Noto Sans Thai, Thonburi or Sarabun, the first one found; the plain one when there is no bold). The program ends with a message when there is none |
 | `PdfFontSize size` | the size alone |
 | `PdfTextColor r, g, b` | |
 | `PdfAlign how$` | `"left"` (the default), `"center"`, `"right"` or `"justify"`, for `PdfPrint`, `PdfText`, `PdfTextBox` and table cells. A justified paragraph's last line stays on the left |
 | `PdfVAlign how$` | `"top"` (the default), `"middle"` or `"bottom"`: where the lines of `PdfTextBox` go when they take less room than the box |
 | `PdfLineSpacing factor` | the height of a line as a multiple of the font size (1.25) |
 | `PdfLineHeight` | the height of a line in the current font, size and spacing |
-| `PdfPrint text$` | writes text from the cursor to the right margin, wrapped and aligned, and moves the cursor to the start of the next line. At the bottom margin it goes on at the top of the next page (adding one when there is none). `""` is an empty line |
+| `PdfPrint text$[, how$]` | writes text from the cursor to the right margin, wrapped and aligned (by `how$`, for this text only, or else by `PdfAlign`), and moves the cursor to the start of the next line. At the bottom margin it goes on at the top of the next page (adding one of the same size when there is none, or of the size of a `PdfPageSize` since this page was added; a next page of another width that is there already has the rest wrapped to its width). `""` is an empty line |
 | `PdfText x, y, text$` | one line with its top at y; x is its left end, its middle with `PdfAlign "center"`, its right end with `"right"`. No wrapping; the cursor does not move |
 | `PdfTextBox x, y, w, h, text$` | text wrapped in the box with its top-left corner at (x, y), w wide and h high. The lines that do not fit are not written. `h = 0`: as high as the text needs. The cursor does not move |
 | `PdfOverflow$` | the text that the last `PdfTextBox` had no room for; `""` when it all fitted. Give it to the next box to go on |
@@ -59,8 +59,8 @@ hyphens and slashes, before and after Chinese and Japanese letters, and in Thai 
 syllables, by these rules: never before a vowel or a tone mark, never after a leading vowel
 (เ แ โ ใ ไ), and between the two consonants of a cluster such as หม or กร only when the line
 has no other place to break. U+200B (zero width space, in
-UTF-8 `CHR$(&HE2) + CHR$(&H80) + CHR$(&H8B)`) is a place to break that is not drawn. A word
-longer than the line is cut where it must be.
+UTF-8 `CHR$(&HE2) + CHR$(&H80) + CHR$(&H8B)`) is a place to break that is not drawn. A soft
+hyphen (U+00AD) is not drawn either. A word longer than the line is cut where it must be.
 
 ## Fonts
 
@@ -78,11 +78,14 @@ has them, so they are not embedded. Their text is written in Windows-1252: a cha
 it is written as `?`. Their widths are those of the Adobe font metrics.
 
 A TrueType font is embedded as a CIDFontType2 font with Identity-H encoding, a /W array of the
-widths of the letters used, and a ToUnicode table. A subset keeps the glyph numbers of the font
-and empties the glyphs that are not used (and that no used glyph is made of); its tables are
-`OS/2`, `cvt `, `fpgm`, `glyf`, `head`, `hhea`, `hmtx`, `loca`, `maxp`, `post` and `prep`. A font
-whose licence allows embedding only as a whole (fsType 0x0100) is embedded whole; a font whose
-licence forbids embedding (fsType 2) is refused, and so are fonts with PostScript outlines (CFF).
+widths of the letters used, and a ToUnicode table. Text is copied from the PDF by glyph: a tab
+as a space, and characters that share a glyph in the font (a space and a no-break space, `-` and
+U+2010) as the plainer one when the document has both. A subset keeps the glyph numbers of the
+font and empties the glyphs that are not used (and that no used glyph is made of); its tables
+are `OS/2`, `cvt `, `fpgm`, `glyf`, `head`, `hhea`, `hmtx`, `loca`, `maxp`, `post` and `prep`. A
+font whose licence allows embedding only as a whole (fsType 0x0100) is embedded whole; a font
+whose licence forbids embedding (fsType 2) is refused, and so are fonts with PostScript outlines
+(CFF).
 
 How the marks of Thai (and of other scripts with combining marks) are placed:
 
@@ -130,13 +133,14 @@ style$: `""` or `"line"` draws the outline, `"fill"` fills the shape, `"both"` d
 
 PNG: grey, grey with alpha, RGB, RGBA and palette pictures, of 1, 2, 4, 8 and 16 bits, plain or
 interlaced. A picture with no transparency that is not interlaced goes into the PDF with its
-compressed data as it is. The others are decoded and written again; alpha becomes a soft mask
-(/SMask), a palette with transparent entries too, and a transparent colour of a grey or RGB
-picture becomes a colour key mask (/Mask).
+compressed data as it is, after a check that the data is whole. The others are decoded and
+written again; alpha becomes a soft mask (/SMask), a palette with transparent entries too, and a
+transparent colour of a grey or RGB picture becomes a colour key mask (/Mask).
 
 JPEG: baseline and progressive, grey, RGB and CMYK (Adobe's inverted CMYK is turned the right
 way with /Decode). The file goes into the PDF as it is (DCTDecode). When its Exif data says the
 camera was held turned or the picture is mirrored (orientation 2 to 8), it is drawn upright.
+Only its head is read: that the picture in it is whole is not checked.
 
 The same file drawn again is stored once. It is read the first time its name is used in a
 document; if the program writes another picture to the same file after that, the first one is
@@ -148,7 +152,7 @@ drawn. Use another file name for each picture. A picture that is only measured i
 |---|---|
 | `PdfTable widths$[, aligns$]` | starts a table at the cursor. widths$: the widths of the columns separated by commas; `"N*"` is N shares of the room left to the right margin (`"*"` is `"1*"`). aligns$: `left`, `center`, `right` or `justify` for each column, separated by commas |
 | `PdfTableHeader cells$` | the header row, cells separated by `\|`; written now, on the header fill, and again at the top of every page the table goes on to, in the font, size and colour of this moment |
-| `PdfRow cells$` | a row. The text of each cell wraps in its column, and the row is as high as its highest cell. A row that does not fit above the bottom margin goes to the next page (after the header row); one that is higher than a whole page is divided between lines over as many pages as it needs |
+| `PdfRow cells$` | a row. The text of each cell wraps in its column, and the row is as high as its highest cell. A row that does not fit above the bottom margin goes to the next page (after the header row), which gets the size of this page when it is added; on a next page that is there already the columns keep their widths. A row that is higher than a whole page is divided between lines over as many pages as it needs |
 | `PdfTableEnd` | ends the table; the cursor is under it, at its left edge |
 | `PdfTableBorders style$` | `"all"` (the default), `"horizontal"` or `"none"` |
 | `PdfTablePadding p` | the room between a cell's lines and its text (1.5 mm) |

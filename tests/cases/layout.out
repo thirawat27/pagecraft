@@ -10,6 +10,7 @@ Hello Helvetica-Bold 10pt: 24.45
 Hello Times 12pt: 26.664 
 Courier 10 letters: 60 
 euro and e-acute: 11.12 
+a soft hyphen has no width:-1 
 line height: 12 
 lines at width 400 : 1 
 lines at width 300 : 2 
@@ -24,3 +25,4 @@ pages after 120 lines: 2 on page 2
 cursor x: 15 
 back on page 1 of 2 
 A6 page 3  105  148 
+the same as PdfAlign around it:-1 

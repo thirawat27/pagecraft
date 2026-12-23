@@ -60,14 +60,15 @@ qbit install ./pagecraft        # or from a copy of this repository
 
 Sizes are `"A3"`, `"A4"`, `"A5"`, `"A6"`, `"B5"`, `"Letter"`, `"Legal"` or `"W x H"` in the
 units of `PdfUnit` (`"100x150"`), with `" landscape"` after them for the long side across:
-`PdfPage "A5 landscape"`. Pages of one document can have different sizes.
+`PdfPage "A5 landscape"`. Pages of one document can have different sizes; a page
+added because text or a table goes on has the size of the page before it.
 
 ## Text
 
 | | |
 |---|---|
 | `PdfFont name$[, size]` | the font, and its size in points |
-| `PdfPrint text$` | wrapped from the cursor to the right margin; a new page begins at the bottom margin |
+| `PdfPrint text$[, how$]` | wrapped from the cursor to the right margin; a new page begins at the bottom margin. `how$` aligns this text only (`"center"`) |
 | `PdfText x, y, text$` | one line, not wrapped; the cursor does not move |
 | `PdfTextBox x, y, w, h, text$` | wrapped in a box; `PdfOverflow$` is the text that did not fit |
 | `PdfAlign how$` | `"left"`, `"center"`, `"right"` or `"justify"` |
@@ -88,12 +89,15 @@ The 14 standard fonts of PDF need no file: `Helvetica`, `Helvetica-Bold`, `Helve
 `ZapfDingbats`. They are not put in the file and have the letters of Western European
 languages only (Windows-1252).
 
-For anything else, Thai included, load a TrueType font:
+For Thai, use the font `"thai"` or `"thai-bold"`: a font with Thai letters of this computer. For
+anything else, load a TrueType font:
 
 ```basic
-PdfLoadFont "thai", PdfFindFont("tahoma.ttf;NotoSansThai-Regular.ttf;Loma.ttf;Thonburi.ttc")
 PdfFont "thai", 14
 PdfPrint "สวัสดีครับ น้ำใจ ผู้ใหญ่ ปั้น ฟื้นฟู"
+PdfLoadFont "mine", PdfFindFont("segoeui.ttf;DejaVuSans.ttf;Arial.ttf")
+PdfFont "mine", 14
+PdfPrint "Ελληνικά, Русский"
 ```
 
 `PdfFindFont` looks in the font folders of Windows, Linux and macOS and gives the first file of

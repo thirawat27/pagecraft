@@ -1,5 +1,5 @@
 ' What is on a page: colours and lines after going back to a page or after saving,
-' web addresses, tables that go over pages, text boxes, page sizes in words.
+' web addresses, tables and texts that go over pages, text boxes, page sizes in words.
 '$IMPORT:'pagecraft'
 $CONSOLE:ONLY
 
@@ -56,6 +56,31 @@ DO
 LOOP WHILE LEN(r) > 0 AND n < 1000
 PRINT "boxes of 7 lines:"; n; " for"; i; "lines:"; ABS(n - i / 7) < 2
 
+' a page added for a table or a text that goes on has the size of the page before it, not the
+' one of PdfPageSize: the columns and lines were made for that size
+PdfNew: PdfCompress 0: PdfUnit "pt": PdfPageSize "200x300": PdfMargins 30, 30, 30, 30
+PdfFont "Courier", 10: PdfPage "400x100"
+PdfTable "3*,1*": PdfTableHeader "Head|End": FOR i = 1 TO 4: PdfRow "a|b": NEXT: PdfTableEnd
+PRINT "a table goes on:"; PdfPageCount; "pages, the last"; CLNG(PdfPageWidth); "x"; CLNG(PdfPageHeight);
+PdfPage: PRINT " and after PdfPage"; CLNG(PdfPageWidth); "x"; CLNG(PdfPageHeight)
+t = "": FOR i = 1 TO 40: t = t + "word ": NEXT
+PdfPage "400x100": PdfPrint t
+PRINT "a text goes on:"; PdfPageCount; "pages, the last"; CLNG(PdfPageWidth); "x"; CLNG(PdfPageHeight); " widest line"; Widest(PdfData)
+
+' a PdfPageSize after the page was added is for the pages after it
+PdfPage "400x100": PdfPageSize "300x300": PdfPrint t
+PRINT "PdfPageSize since then:"; PdfPageCount; "pages, the last"; CLNG(PdfPageWidth); "x"; CLNG(PdfPageHeight)
+
+' on a next page that is there already and has another width, a text is wrapped to that width
+PdfNew: PdfCompress 0: PdfUnit "pt": PdfMargins 30, 30, 30, 30: PdfFont "Courier", 10
+PdfPage "400x100": PdfPage "160x300": PdfSetPage 1: PdfAt 30, 30
+t = "": FOR i = 1 TO 40: t = t + "w" + LTRIM$(STR$(100 + i)) + " ": IF i = 35 THEN t = t + CHR$(10) + CHR$(10)
+NEXT
+PdfPrint t: d = PdfData
+PRINT "a narrower page: pages"; PdfPageCount; " widest lines"; Widest(Page$(d, 1)); Widest(Page$(d, 2)); " words";
+n = 0: FOR i = 1 TO 40: n = n + Count(d, Hexed$("w" + LTRIM$(STR$(100 + i)))): NEXT
+PRINT n
+
 PdfNew "200x100 portrait": PRINT "200x100 portrait:"; CLNG(PdfPageWidth); "x"; CLNG(PdfPageHeight)
 PdfNew "200x100": PRINT "200x100:"; CLNG(PdfPageWidth); "x"; CLNG(PdfPageHeight)
 
@@ -87,6 +112,18 @@ FUNCTION Below& (d AS STRING, m AS LONG)
         p = INSTR(p + 1, d, " Td ")
     LOOP
     Below& = n
+END FUNCTION
+
+' the letters in the longest text
+FUNCTION Widest& (d AS STRING)
+    DIM p AS LONG, n AS LONG, most AS LONG
+    p = INSTR(d, "[<")
+    DO WHILE p
+        n = (INSTR(p, d, ">") - p - 2) \ 2
+        IF n > most THEN most = n
+        p = INSTR(p + 1, d, "[<")
+    LOOP
+    Widest& = most
 END FUNCTION
 
 FUNCTION Count& (d AS STRING, k AS STRING)

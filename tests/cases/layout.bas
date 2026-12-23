@@ -20,6 +20,7 @@ PdfFont "Helvetica-Bold", 10: PRINT "Hello Helvetica-Bold 10pt:"; PdfTextWidth("
 PdfFont "Times-Roman", 12: PRINT "Hello Times 12pt:"; PdfTextWidth("Hello")
 PdfFont "Courier", 10: PRINT "Courier 10 letters:"; PdfTextWidth("abcdefghij")
 PdfFont "helvetica", 10: PRINT "euro and e-acute:"; PdfTextWidth("€é")
+PRINT "a soft hyphen has no width:"; PdfTextWidth("co" + CHR$(&HC2) + CHR$(&HAD) + "op") = PdfTextWidth("coop")
 PdfFont "Times-Roman", 10: PdfLineSpacing 1.2: PRINT "line height:"; PdfLineHeight
 PdfLineSpacing 1.25
 
@@ -54,3 +55,17 @@ PdfSetPage 1
 PRINT "back on page"; PdfPageNumber; "of"; PdfPageCount
 PdfPage "A6"
 PRINT "A6 page"; PdfPageNumber; PdfPageWidth; PdfPageHeight
+
+' an alignment for one PdfPrint: the ones after it are as before
+DIM a AS STRING, b AS STRING
+FOR i = 1 TO 2
+    PdfNew: PdfDate "2026-12-14": PdfCompress 0: PdfPage
+    IF i = 1 THEN
+        PdfPrint "one", "center": PdfPrint "two": PdfAlign "right": PdfPrint "three", "LEFT": PdfPrint "four"
+        a = PdfData
+    ELSE
+        PdfAlign "center": PdfPrint "one": PdfAlign "left": PdfPrint "two": PdfPrint "three": PdfAlign "right": PdfPrint "four"
+        b = PdfData
+    END IF
+NEXT
+PRINT "the same as PdfAlign around it:"; a = b

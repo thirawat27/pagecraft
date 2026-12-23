@@ -4,5 +4,9 @@ address: /URI (https://example.com/%E0%B8%81%20\(1\)?q=50%25)
 a tall row: pages 4  headers 4  cells 1  1  lines 50  below the margin 0 
 a header at the bottom: pages 2  on page 1 0  on page 2 1  1 
 boxes of 7 lines: 174  for 1216 lines:-1 
+a table goes on: 4 pages, the last 400 x 100  and after PdfPage 200 x 300 
+a text goes on: 7 pages, the last 400 x 100  widest line 54 
+PdfPageSize since then: 9 pages, the last 300 x 300 
+a narrower page: pages 2  widest lines 54  14  words 40 
 200x100 portrait: 100 x 200 
 200x100: 200 x 100 

@@ -1,3 +1,4 @@
+thai: thai-1  21.2 
 gpos: mode 1  Hello at 10 pt: 21.2  Thai: 16.5 
 pua: mode 2  Hello at 10 pt: 21.2  Thai: 16.5 
 plain: mode 3  Hello at 10 pt: 21.2  Thai: 16.5 
@@ -37,3 +38,7 @@ a name loaded again: fonts 2  Marks:-1  Plain:-1
 glyph 0 in ToUnicode: 0  H: 1 
 corrections in Hello: 0  in 100 e: 6 
 a cmap with too many groups: A 3  a 0 
+no-break space, hyphen, increment, a: <0001> <00A0> <0002> <2010> <0003> <2206> <0004> <0061>
+and then the plainer ones, A:         <0001> <0020> <0002> <002D> <0003> <0394> <0004> <0061>
+and the other way round:              <0001> <0020> <0002> <002D> <0003> <0394> <0004> <0041>
+a tab, alone and after both spaces:   <0001> <0020> <0001> <0020>

@@ -49,6 +49,11 @@ d = PdfData
 PRINT "ToUnicode has ภ า ษ ไ ท ย:"; INSTR(d, "<0E20>") > 0; INSTR(d, "<0E32>") > 0; INSTR(d, "<0E29>") > 0; INSTR(d, "<0E44>") > 0; INSTR(d, "<0E17>") > 0; INSTR(d, "<0E22>") > 0
 PdfSave "thai.pdf"
 
+' "thai" and "thai-bold" are found without a PdfLoadFont
+PdfNew: PdfCompress 0: PdfPage: PdfFont "Thai", 12: PdfPrint t: PdfFont "thai-bold": PdfPrint t
+d = PdfData
+PRINT "found:"; INSTR(d, "+Tahoma ") > 0; INSTR(d, "+Tahoma-Bold ") > 0
+
 ' the top of glyph k as drawn, in font units
 FUNCTION Top# (k AS LONG)
     Top# = pcgGY(k) + pcGlyphTop(pcgFont, pcgGId(k))

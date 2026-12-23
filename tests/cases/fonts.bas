@@ -27,6 +27,9 @@ FOR i = 1 TO n
     PdfLoadFontData nm(i), fd(i)
 NEXT
 PdfLoadFontData "full", fd(1), "full"
+' a font loaded as "thai" is that font, not the one PdfFont "thai" would look for
+PdfLoadFontData "thai", fd(3): PdfFont "thai", 10
+PRINT "thai: "; pcgFKey(pcgFont); pcgFont = pcgFN; PdfTextWidth("Hello")
 
 DIM f AS LONG, s AS STRING, t(1 TO 6) AS STRING, k AS LONG
 ' Hello: H 600 + e 500 + l 260 + l 260 + o 500 = 2120 units of 1000
@@ -118,6 +121,37 @@ MID$(o, p + 13, 4) = pcBE32(40)
 o = o + Unhex("000000010003000a" + "0000000c" + "000c0000" + "0000001c" + "00000000" + "79090ac6" + "00000041" + "0000005a" + "00000003")
 PdfNew: PdfLoadFontData "x", o: PdfFont "x", 20
 PRINT "a cmap with too many groups: A"; pcGid(pcgFont, 65); " a"; pcGid(pcgFont, 97)
+
+' characters with the same glyph: it is copied as the plainer one, whichever comes first
+' (glyph 1: space and no-break space, 2: - and hyphen, 3: Delta and increment, 4: A and a)
+o = fd(3)
+p = TableAt(o, "cmap")
+MID$(o, p + 9, 4) = pcBE32(LEN(o))
+MID$(o, p + 13, 4) = pcBE32(124)
+o = o + Unhex("000000010003000a" + "0000000c" + "000c0000" + "00000070" + "00000000" + "00000008")
+o = o + Group$(&H20, 1) + Group$(&H2D, 2) + Group$(&H41, 4) + Group$(&H61, 4)
+o = o + Group$(&HA0, 1) + Group$(&H394, 3) + Group$(&H2010, 2) + Group$(&H2206, 3)
+PRINT "no-break space, hyphen, increment, a: "; Copied$(o, " ‐∆a")
+PRINT "and then the plainer ones, A:         "; Copied$(o, " ‐∆a -ΔA")
+PRINT "and the other way round:              "; Copied$(o, " -ΔA ‐∆a")
+PRINT "a tab, alone and after both spaces:   "; Copied$(o, CHR$(9)); " "; Copied$(o, "  " + CHR$(9))
+
+' a group of a cmap: character cp has glyph g
+FUNCTION Group$ (cp AS LONG, g AS LONG)
+    Group$ = pcBE32(cp) + pcBE32(cp) + pcBE32(g)
+END FUNCTION
+
+' the ToUnicode table of a document with the text t in font o
+FUNCTION Copied$ (o AS STRING, t AS STRING)
+    DIM d AS STRING, p AS LONG, r AS STRING
+    PdfNew: PdfCompress 0: PdfPage
+    PdfLoadFontData "x", o: PdfFont "x", 20: PdfText 10, 10, t
+    d = PdfData
+    p = INSTR(d, " beginbfchar" + CHR$(10)) + 13
+    r = MID$(d, p, INSTR(p, d, "endbfchar") - p)
+    DO WHILE INSTR(r, CHR$(10)): MID$(r, INSTR(r, CHR$(10)), 1) = " ": LOOP
+    Copied$ = RTRIM$(r)
+END FUNCTION
 
 ' where the entry of a table is in the directory of a font
 FUNCTION TableAt& (o AS STRING, tag AS STRING)
