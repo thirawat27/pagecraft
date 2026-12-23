@@ -33,6 +33,18 @@ qbit install pagecraft          # จากทะเบียนกลาง
 qbit install ./pagecraft        # หรือจากสำเนาของ repository นี้
 ```
 
+## Showcase
+
+<table align="center">
+  <tr>
+    <td width="33%" align="center"><a href="docs/images/report.png"><img src="docs/images/report.png" width="100%" alt="Page 1 of the report: a chart and a table"></a><br><b><a href="examples/report.bas">report</a></b><br>กราฟ และตารางยาวสี่หน้า</td>
+    <td width="33%" align="center"><a href="docs/images/receipt.png"><img src="docs/images/receipt.png" width="100%" alt="A Thai receipt"></a><br><b><a href="examples/receipt.bas">receipt</a></b><br>ภาษาไทย สระและวรรณยุกต์ถูกที่</td>
+    <td width="33%" align="center"><a href="docs/images/hello.png"><img src="docs/images/hello.png" width="100%" alt="Text, fonts and shapes"></a><br><b><a href="examples/hello.bas">hello</a></b><br>ข้อความ ฟอนต์มาตรฐาน และรูปทรง</td>
+  </tr>
+</table>
+
+ภาพทั้งหมดคือไฟล์ PDF ที่ตัวอย่างสร้างขึ้น
+
 ## ตัวอย่าง
 
 | | |

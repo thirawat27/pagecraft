@@ -36,6 +36,18 @@ qbit install pagecraft          # from the registry
 qbit install ./pagecraft        # or from a copy of this repository
 ```
 
+## Showcase
+
+<table align="center">
+  <tr>
+    <td width="33%" align="center"><a href="docs/images/report.png"><img src="docs/images/report.png" width="100%" alt="Page 1 of the report: a chart and a table"></a><br><b><a href="examples/report.bas">report</a></b><br>A chart, and a table over four pages</td>
+    <td width="33%" align="center"><a href="docs/images/receipt.png"><img src="docs/images/receipt.png" width="100%" alt="A Thai receipt"></a><br><b><a href="examples/receipt.bas">receipt</a></b><br>Thai text with its marks in place</td>
+    <td width="33%" align="center"><a href="docs/images/hello.png"><img src="docs/images/hello.png" width="100%" alt="Text, fonts and shapes"></a><br><b><a href="examples/hello.bas">hello</a></b><br>Text, the standard fonts and shapes</td>
+  </tr>
+</table>
+
+The pages are the PDF files of the examples.
+
 ## Examples
 
 | | |

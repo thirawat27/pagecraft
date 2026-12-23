@@ -3023,7 +3023,7 @@ FUNCTION PdfData$
     IF LEN(pcgInfo(3)) THEN s = s + " /Subject " + pcTextString(pcgInfo(3))
     IF LEN(pcgInfo(4)) THEN s = s + " /Keywords " + pcTextString(pcgInfo(4))
     IF LEN(pcgInfo(5)) THEN s = s + " /Creator " + pcTextString(pcgInfo(5))
-    s = s + " /Producer (pagecraft 0.1.0) /CreationDate (D:" + dt + ") /ModDate (D:" + dt + ") >>"
+    s = s + " /Producer (pagecraft 0.1.1) /CreationDate (D:" + dt + ") /ModDate (D:" + dt + ") >>"
     pcObj 4, s
     FOR p = 1 TO pcgPages
         s = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + pcN(pcgPW(p)) + " " + pcN(pcgPH(p)) + "] /Resources 3 0 R /Contents " + pcI(pageObj(p) + 1) + " 0 R"

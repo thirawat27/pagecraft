@@ -173,6 +173,6 @@ Up to 64 columns. Lines are drawn in the line colour and width of the moment.
 ## The file
 
 The file is PDF 1.7 with a cross-reference table, a document information dictionary
-(title, author, subject, keywords, creator, `pagecraft 0.1.0` as producer, creation and
+(title, author, subject, keywords, creator, `pagecraft 0.1.1` as producer, creation and
 modification dates) and a file identifier made from its contents. Content streams, font files,
 ToUnicode tables and decoded pictures are compressed with zlib deflate (`_DEFLATE$`).
