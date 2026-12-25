@@ -1,0 +1,7 @@
+  ok    a line ends between words
+  ok    a word wider than the line is cut between syllables
+  ok    a word that was taught stays in one piece
+  ok    brackets and other scripts
+  ok    justified rich text goes to the right margin
+
+5 tests: 5 passed (7 checks)

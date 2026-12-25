@@ -1,0 +1,7 @@
+  ok    a table with all columns, and sums
+  ok    some columns, in their own order
+  ok    many rows go on over pages
+  ok    a chart of two columns
+  ok    a frame without rows is its header
+
+5 tests: 5 passed (13 checks)

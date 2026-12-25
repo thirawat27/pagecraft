@@ -1,0 +1,7 @@
+  ok    a cell over two columns and one over two rows
+  ok    sums at the foot of each page
+  ok    subtotals begin again after each
+  ok    every kind of chart
+  ok    a chart of zeros
+
+5 tests: 5 passed (21 checks)

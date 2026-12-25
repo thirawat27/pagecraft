@@ -1,0 +1,12 @@
+  ok    PdfPlain keeps signs from being marks
+  ok    bold and slanted come from the family of the font
+  ok    colours, links and the height
+  ok    a list writes its numbers
+  ok    columns: down one, then the next, then a new page
+  ok    the end of the columns is under the longest
+  ok    PdfKeep goes on when there is no room
+  ok    Markdown
+  ok    Markdown that is not closed is text
+  ok    Markdown of nothing
+
+10 tests: 10 passed (29 checks)

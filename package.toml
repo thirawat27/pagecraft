@@ -1,13 +1,26 @@
 [package]
 name = "pagecraft"
-version = "0.1.1"
+version = "1.0.0"
 description = "PDF documents from BASIC: pages, the 14 standard fonts and embedded TrueType fonts with Thai, wrapped and aligned text, shapes, PNG and JPEG pictures, tables, headers and footers with page X of Y, and links"
 license = "MIT"
 repository = "https://github.com/thirawat27/pagecraft"
 homepage = "https://github.com/thirawat27/pagecraft"
 keywords = ["pdf", "documents", "reports", "thai", "fonts"]
-qbnex = ">=2.6.2"
+qbnex = ">=2.7.0"
 abi = 1
 
 [modules]
 pagecraft = "bas/pagecraft.bas"
+pagecraft_codes = "bas/pagecraft_codes.bas"
+pagecraft_data = "bas/pagecraft_data.bas"
+pagecraft_thai = "bas/pagecraft_thai.bas"
+pagecraft_charts = "bas/pagecraft_charts.bas"
+pagecraft_markdown = "bas/pagecraft_markdown.bas"
+pagecraft_forms = "bas/pagecraft_forms.bas"
+pagecraft_password = "bas/pagecraft_password.bas"
+
+[dependencies]
+codemark = "^1.0.0"
+dataframe = "^1.0.0"
+siamtext = "^1.0.0"
+webnest = "^1.0.0"

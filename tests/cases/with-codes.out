@@ -1,0 +1,6 @@
+  ok    a QR code covers the squares that codemark made dark
+  ok    EAN-13 gets its last digit
+  ok    Code 128 without the text under it
+  ok    a receipt in words
+
+4 tests: 4 passed (5 checks)

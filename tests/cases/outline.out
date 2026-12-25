@@ -1,0 +1,9 @@
+  ok    bookmarks inside each other
+  ok    a bookmark in Thai is UTF-16
+  ok    a link to a place that comes later
+  ok    the contents are after the page they are asked for on
+  ok    saved twice, the contents are the same
+  ok    a heading goes with the text after it
+  ok    the labels of the pages
+
+7 tests: 7 passed (18 checks)

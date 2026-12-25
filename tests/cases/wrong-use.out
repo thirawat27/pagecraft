@@ -1,0 +1,42 @@
+1 exit 1  pagecraft: PdfPop: PdfPush first
+2 exit 1  pagecraft: PdfLineTo: PdfMoveTo first
+3 exit 1  pagecraft: PdfPolygon: it needs the corners 1 to 3 (2 or more) in both arrays
+4 exit 1  pagecraft: PdfAlpha: from 0 to 1, not 1.5
+5 exit 1  pagecraft: PdfGradient: right, down, diagonal or radial, not up
+6 exit 1  pagecraft: PdfPattern: the pattern has "?", not 1, #, X, 0, . or a space
+7 exit 1  pagecraft: PdfDrawTemplate: there is no template called none
+8 exit 1  pagecraft: PdfTemplate: not in a template (PdfTemplateEnd first)
+9 exit 1  pagecraft: PdfSave: not in a template (PdfTemplateEnd first)
+10 exit 1  pagecraft: PdfPageRotate: 0, 90, 180 or 270, not 45
+11 exit 1  pagecraft: PdfPageLabel: 1, i, I, a, A or nothing, not x
+12 exit 1  pagecraft: PdfColumns: there is no room for 200 columns
+13 exit 0  nothing was wrong
+14 exit 1  pagecraft: PdfAnchor: there is a place called a already
+15 exit 1  pagecraft: PdfHeading: the level is 1 to 6, not 7
+16 exit 1  pagecraft: PdfRich: <b> has no </b>
+17 exit 1  pagecraft: PdfRich: </b> where </i> should be
+18 exit 1  pagecraft: PdfRich: no such mark: <blink> (PdfPlain writes < as it is)
+19 exit 0  nothing was wrong
+20 exit 1  pagecraft: PdfItem: PdfList first
+21 exit 1  pagecraft: PdfCell: PdfTable first
+22 exit 1  pagecraft: PdfCell: the row has more cells than the table's 2 columns
+23 exit 1  pagecraft: PdfCell: not a style: purple
+24 exit 1  pagecraft: PdfChartSeries: 3 numbers for 2 names
+25 exit 1  pagecraft: PdfChartSeries: not a number: x
+26 exit 1  pagecraft: PdfChartDraw: bar, stacked, line, pie or donut, not bubble
+27 exit 1  pagecraft: PdfChartDraw: a pie has no slice for-1
+28 exit 1  pagecraft: PdfAttach: cannot read the file no such file.txt
+29 exit 1  pagecraft: PdfFieldText: there is a field called a already
+30 exit 1  pagecraft: PdfFieldChoice: z is not one of the items
+31 exit 1  pagecraft: PdfFieldText: a password is not kept in the file, where anyone could read it
+32 exit 1  pagecraft: PdfPassword: only letters, digits and signs of ASCII
+33 exit 1  pagecraft: PdfPassword: limits need an owner password
+34 exit 1  pagecraft: PdfLanguage: not a language: not a language
+35 exit 1  pagecraft: PdfQr: the text is too long for a QR code at level M
+36 exit 1  pagecraft: PdfQr: L, M, Q or H, not Z
+37 exit 1  pagecraft: PdfBarcode: the check digit should be 8
+38 exit 1  pagecraft: PdfBarcode: ean13, ean8, upca or code128, not morse
+39 exit 1  pagecraft: PdfFrame: the frame has no column c
+40 exit 1  pagecraft: PdfFrameChart: the column a has no numbers
+41 exit 1  pagecraft: PdfImageData: there is no picture in the string
+42 exit 1  pagecraft: PdfImage: the string of PdfImageData is not a PNG or JPEG picture

@@ -2,8 +2,8 @@
 
 สร้างเอกสาร PDF จากโปรแกรม [QBNex](https://github.com/thirawat27/QBNex) ด้วยคำสั่ง BASIC ธรรมดา
 ทั้งหน้ากระดาษ ข้อความด้วยฟอนต์มาตรฐานหรือฟอนต์ TrueType ที่มีภาษาไทย ย่อหน้าที่ตัดบรรทัดและจัดแนวเอง
-รูปทรง รูปภาพ PNG และ JPEG ตาราง หัวกระดาษและท้ายกระดาษ และลิงก์ เขียนด้วยภาษา QBNex ล้วน
-เป็นไฟล์เดียว ไม่มีไลบรารีภายนอก ใช้ได้เหมือนกันบน Windows, Linux และ macOS
+หัวข้อพร้อมสารบัญ รายการ คอลัมน์ และ Markdown รูปทรงและกราฟ รูปภาพ PNG และ JPEG ตาราง แบบฟอร์ม QR
+ลิงก์ และรหัสผ่าน เขียนด้วยภาษา QBNex ไม่ต้องติดตั้งอะไรเพิ่มเอง ใช้ได้เหมือนกันบน Windows, Linux และ macOS
 
 [English](README.md)
 
@@ -38,8 +38,12 @@ qbit install ./pagecraft        # หรือจากสำเนาของ 
 <table align="center">
   <tr>
     <td width="33%" align="center"><a href="docs/images/report.png"><img src="docs/images/report.png" width="100%" alt="Page 1 of the report: a chart and a table"></a><br><b><a href="examples/report.bas">report</a></b><br>กราฟ และตารางยาวสี่หน้า</td>
-    <td width="33%" align="center"><a href="docs/images/receipt.png"><img src="docs/images/receipt.png" width="100%" alt="A Thai receipt"></a><br><b><a href="examples/receipt.bas">receipt</a></b><br>ภาษาไทย สระและวรรณยุกต์ถูกที่</td>
+    <td width="33%" align="center"><a href="docs/images/receipt.png"><img src="docs/images/receipt.png" width="100%" alt="A receipt"></a><br><b><a href="examples/receipt.bas">receipt</a></b><br>ตารางพร้อมยอดรวมเป็นตัวเลขและตัวหนังสือ</td>
     <td width="33%" align="center"><a href="docs/images/hello.png"><img src="docs/images/hello.png" width="100%" alt="Text, fonts and shapes"></a><br><b><a href="examples/hello.bas">hello</a></b><br>ข้อความ ฟอนต์มาตรฐาน และรูปทรง</td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="docs/images/handbook.png"><img src="docs/images/handbook.png" width="100%" alt="A page of the handbook"></a><br><b><a href="examples/handbook.bas">handbook</a></b><br>หัวข้อ สารบัญ รายการ คอลัมน์ และ Markdown</td>
+    <td width="33%" align="center"><a href="docs/images/form.png"><img src="docs/images/form.png" width="100%" alt="An order form"></a><br><b><a href="examples/form.bas">form</a></b><br>ช่องกรอกข้อมูล โน้ต และบาร์โค้ด</td>
   </tr>
 </table>
 
@@ -50,9 +54,11 @@ qbit install ./pagecraft        # หรือจากสำเนาของ 
 | | |
 |---|---|
 | [hello](examples/hello.bas) | ฟอนต์มาตรฐาน การจัดแนวทั้งสี่แบบ รูปทรง กล่องข้อความที่ต่อไปยังกล่องที่สอง ลิงก์ และหน้าแนวนอน |
-| [report](examples/report.bas) | กราฟแท่งและตาราง 120 แถวยาวสี่หน้า มีแถวหัวตารางทุกหน้า และ "Page X of Y" |
-| [receipt](examples/receipt.bas) | ใบเสร็จภาษาไทยขนาด A5 ด้วยฟอนต์ TrueType พร้อมยอดรวมเป็นตัวหนังสือ |
-| [receipt-qr](examples/with-packages/receipt-qr.bas) | ใบเสร็จเดียวกันพร้อม QR พร้อมเพย์ ใช้แพ็กเกจ siamtext และ codemark |
+| [report](examples/report.bas) | กราฟแท่งและตาราง 120 แถวยาวสี่หน้าจากเฟรมของแพ็กเกจ dataframe มีแถวหัวตารางและยอดสะสมทุกหน้า และ "Page X of Y" |
+| [receipt](examples/receipt.bas) | ใบเสร็จขนาด A5 มีตาราง และยอดรวมเป็นตัวหนังสือจากแพ็กเกจ siamtext |
+| [handbook](examples/handbook.bas) | ปก สารบัญ หัวข้อ รายการ คอลัมน์ ช่องที่กินหลายแถวและหลายคอลัมน์ กราฟ และ Markdown |
+| [form](examples/form.bas) | ใบสั่งซื้อที่กรอกบนจอได้ มีโน้ต ไฟล์แนบ ลายน้ำ และบาร์โค้ด (แพ็กเกจ codemark) ตั้งรหัสผ่านได้จากบรรทัดคำสั่ง |
+| [receipt-qr](examples/with-packages/receipt-qr.bas) | ใบเสร็จพร้อม QR พร้อมเพย์สำหรับจ่ายเงิน ใช้แพ็กเกจ siamtext และ codemark |
 | [photos](examples/photos.bas) | หน้ารวมรูป PNG และ JPEG ที่ระบุทางบรรทัดคำสั่ง |
 
 ## หน้ากระดาษ
@@ -79,7 +85,7 @@ qbit install ./pagecraft        # หรือจากสำเนาของ 
 | `PdfPrint text$[, how$]` | เขียนจากเคอร์เซอร์ถึงขอบขวาพร้อมตัดบรรทัด ถึงขอบล่างแล้วขึ้นหน้าใหม่ `how$` จัดแนวเฉพาะข้อความนี้ (`"center"`) |
 | `PdfText x, y, text$` | บรรทัดเดียว ไม่ตัดบรรทัด เคอร์เซอร์ไม่ขยับ |
 | `PdfTextBox x, y, w, h, text$` | ข้อความในกล่อง ส่วนที่ไม่พอดีได้คืนจาก `PdfOverflow$` |
-| `PdfAlign how$` | `"left"` `"center"` `"right"` หรือ `"justify"` |
+| `PdfAlign how$` | `"left"` `"center"` `"right"` `"justify"` หรือ `"thai"` (ข้อความไทยชิดสองขอบ) |
 | `PdfVAlign how$` | `"top"` `"middle"` หรือ `"bottom"` ในกล่องข้อความ |
 | `PdfLineSpacing factor` | ความสูงบรรทัดเป็นกี่เท่าของขนาดฟอนต์ (1.25) |
 | `PdfTextColor r, g, b` | 0 ถึง 255 |
@@ -128,6 +134,7 @@ PdfFont "mine", 14
 
 ไม่ทำ kerning, ligature และฟีเจอร์ OpenType อื่น การตัดบรรทัดภาษาไทยใช้กฎของพยางค์ ไม่ใช้พจนานุกรม
 จึงไม่ตัดกลางพยางค์ แต่อาจตัดระหว่างพยางค์ของคำเดียวกัน ใส่ U+200B ตรงที่ตัดได้เพื่อเลือกตำแหน่งเอง
+หรือ import `pagecraft_thai` เพื่อตัดบรรทัดระหว่างคำด้วยพจนานุกรม
 
 ## รูปทรงและรูปภาพ
 
@@ -140,6 +147,7 @@ PdfFont "mine", 14
 | `PdfLineColor r, g, b`, `PdfFillColor r, g, b` | 0 ถึง 255 |
 | `PdfLineWidth w`, `PdfDash dash, gap` | `PdfDash 0, 0` กลับเป็นเส้นทึบ |
 | `PdfImage file$, x, y[, w, h]` | รูป PNG หรือ JPEG ถ้าให้แค่ w หรือ h อีกค่าจะคงสัดส่วน |
+| `PdfImageData bytes$, x, y[, w, h]` | เหมือนกัน แต่รูป PNG หรือ JPEG อยู่ในสตริง |
 | `PdfImageWidth(file$)`, `PdfImageHeight(file$)` | ขนาดรูปเป็นพิกเซล ตามทิศที่วาดจริง |
 
 ใช้ PNG ได้ทุกแบบ ทั้งขาวดำ สี พาเลต 1 ถึง 16 บิต ความโปร่งใส (alpha หรือสีโปร่งใส) และแบบ interlace
@@ -163,6 +171,118 @@ PdfTableEnd
 `PdfTableBorders` (`"all"` `"horizontal"` `"none"`) `PdfTablePadding`
 `PdfTableHeaderFill` และ `PdfTableStripes` เปลี่ยนหน้าตาของตาราง ฟอนต์และสีใช้ค่าในขณะนั้น
 
+## เอกสารยาว
+
+```basic
+'$IMPORT:'pagecraft_markdown'
+PdfPage
+PdfFont "thai", 11
+PdfContents "สารบัญ"                      ' สร้างตอนเขียนไฟล์ พร้อมลิงก์
+PdfPage
+PdfHeading "เมล็ดกาแฟ"                    ' เป็นบุ๊กมาร์กและเป็นบรรทัดในสารบัญ
+PdfRich "คำ <b>ตัวหนา</b> คำ <color=#b04020>สีแดง</color> และ <link=#brew>ลิงก์</link>"
+PdfList "๑"
+PdfItem "บด": PdfItem "ริน"
+PdfListEnd
+PdfAnchor "brew"
+PdfHeading "การชง", 2
+PdfColumns 2
+PdfPrint "ข้อความที่ไหลจากคอลัมน์หนึ่งไปอีกคอลัมน์", "thai"
+PdfColumns 1
+PdfMarkdown "## จากไฟล์" + CHR$(10) + "- ใช้ **Markdown** ก็ได้"
+```
+
+ข้อความที่มาจากภายนอกให้ผ่าน `PdfPlain$` ก่อนส่งให้ `PdfRich` ส่วน `PdfKeep h` ทำให้สิ่งที่ตามมาไม่ถูกแบ่งข้ามหน้า
+`PdfPageLabel "i"` ใช้เลขหน้าแบบโรมัน และ `PdfAlign "thai"` จัดข้อความไทยให้ชิดทั้งสองขอบ
+
+## วาดรูปและกราฟ
+
+```basic
+'$IMPORT:'pagecraft_charts'
+PdfGradient "down", 40, 90, 200, 160, 200, 255
+PdfRect 15, 15, 60, 30, "fill"
+PdfPush
+PdfAlpha 0.5: PdfRotate 30, 100, 40       ' มีผลจนถึง PdfPop
+PdfPie 100, 40, 20, 0, 120, "fill"
+PdfPop
+PdfMoveTo 15, 60: PdfCurveTo 40, 40, 60, 90, 90, 60: PdfDrawPath
+PdfFont "thai", 10
+PdfChart "ยอดขาย", "ม.ค.|ก.พ.|มี.ค."
+PdfChartSeries "เหนือ", "12|19|8"
+PdfChartSeries "ใต้", "9|14|17"
+PdfChartDraw "bar", 15, 80, 120, 60, "values"   ' หรือ stacked, line, pie, donut
+```
+
+`PdfTemplate` เก็บภาพวาดไว้ใช้ซ้ำ (เช่นหัวจดหมายหลังทุกหน้าด้วย `PdfPageTemplate`)
+และ `PdfWatermark "ร่าง"` เขียนลายน้ำทับทุกหน้า
+
+## ช่องตารางและผลรวม
+
+```basic
+PdfFont "thai", 11
+PdfTable "40,30,30", "left,right,right"
+PdfCell "ภาค", 1, 2, "bold;middle"        ' กินสองแถว
+PdfCell "ยอดขาย", 2, 1, "bold;center"     ' กินสองคอลัมน์
+PdfRowEnd "header"
+PdfCell "2568": PdfCell "2569": PdfRowEnd "header"
+PdfTableFoot "รวม|{total}|{total}"         ' อยู่ท้ายตารางทุกหน้า
+PdfRow "เหนือ|1,200.00|1,350.50"
+PdfRow "ใต้|980.00|1,020.00"
+PdfTableEnd
+```
+
+## แบบฟอร์มและรหัสผ่าน
+
+```basic
+'$IMPORT:'pagecraft_forms'
+'$IMPORT:'pagecraft_password'
+PdfFieldText "name", 50, 40, 80, 7
+PdfFieldTick "agree", 50, 50, 5
+PdfFieldChoice "size", 50, 60, 40, 7, "S|M|L", "M"
+PdfNote 135, 40, "ชื่อและนามสกุล"
+PdfAttachData "prices.csv", "S,10" + CHR$(10) + "M,12"
+PdfPassword "a long password", "", "all"  ' AES-256
+```
+
+กุญแจของไฟล์ที่เข้ารหัสเป็นค่าสุ่มจากระบบ (ผ่าน [webnest](https://github.com/thirawat27/webnest))
+และมีรหัสผ่านป้องกันอีกชั้น จึงควรตั้งรหัสผ่านให้ยาว
+
+## โมดูล
+
+`pagecraft` อย่างเดียวมีหน้า ข้อความ ตาราง รูปทรง และรูปภาพ ส่วนที่เหลือแยกเป็นโมดูล
+เพื่อให้โปรแกรมเล็กคอมไพล์เร็ว ทุกโมดูล import `pagecraft` ให้เอง
+
+| `'$IMPORT:'...'` | |
+|---|---|
+| `pagecraft_charts` | `PdfChart`, `PdfChartSeries`, `PdfChartDraw` |
+| `pagecraft_markdown` | `PdfMarkdown` |
+| `pagecraft_forms` | `PdfFieldText`, `PdfFieldTick`, `PdfFieldRadio`, `PdfFieldChoice`, `PdfNote`, `PdfAttach`, `PdfAttachData` |
+| `pagecraft_password` | `PdfPassword` |
+| `pagecraft_codes`, `pagecraft_data`, `pagecraft_thai` | ดูหัวข้อถัดไป |
+
+## ใช้กับแพ็กเกจอื่น
+
+มีสามโมดูลที่ใช้แพ็กเกจอื่น โดย `qbit` ติดตั้ง
+[codemark](https://github.com/thirawat27/codemark)
+[dataframe](https://github.com/thirawat27/dataframe) และ
+[siamtext](https://github.com/thirawat27/siamtext) มาให้พร้อมกัน
+
+```basic
+'$IMPORT:'pagecraft_codes'
+'$IMPORT:'pagecraft_data'
+PdfPage
+PdfFont "thai", 11
+PdfQr "https://example.com", 15, 15, 30
+PdfBarcode "ean13", "885123456789", 60, 15, 45, 20
+sales& = DF_ParseCSV("เดือน,ยอด" + CHR$(10) + "ม.ค.,12" + CHR$(10) + "ก.พ.,19")
+PdfAt 15, 50
+PdfFrame sales&, "", "", "รวม|{total}"
+PdfFrameChart sales&, "line", "เดือน", "ยอด", 15, 100, 120, 60
+PdfSave "codes.pdf"
+```
+
+`'$IMPORT:'pagecraft_thai'` ไม่มีคำสั่งให้เรียก แค่ import บรรทัดภาษาไทยก็จะตัดระหว่างคำ
+
 ## หัวกระดาษ ท้ายกระดาษ และลิงก์
 
 ```basic
@@ -179,16 +299,28 @@ PdfTextLink 15, 120, "กลับไปหน้าแรก", "#1"          ' 
 ## ไฟล์
 
 หน้า ฟอนต์ และรูปถูกบีบอัด (`PdfCompress 0` ไม่บีบอัดหน้าและฟอนต์ เพื่อเปิดอ่านด้วย text editor ได้) วันที่สร้างคือเวลาที่เรียก `PdfSave` ส่วน `PdfDate "2026-12-14 09:00:00"` กำหนดวันที่ตายตัว
-ทำให้โปรแกรมเดิมเขียนไบต์เหมือนเดิมทุกครั้ง ไฟล์เป็น PDF 1.7
+ทำให้โปรแกรมเดิมเขียนไบต์เหมือนเดิมทุกครั้ง ยกเว้นไฟล์ที่มีรหัสผ่าน ไฟล์เป็น PDF 1.7
 
 [docs/reference.md](docs/reference.md) มีทุกคำสั่งและฟังก์ชัน (ภาษาอังกฤษ)
+
+## ข้อจำกัด
+
+- เขียนเอกสารใหม่เท่านั้น เปิดหรือแก้ไฟล์ PDF ที่มีอยู่แล้วไม่ได้
+- เอกสารอยู่ในหน่วยความจำจนกว่าโปรแกรมจะจบหรือเรียก `PdfNew`
+- ข้อความเขียนจากซ้ายไปขวา ไม่ปรับช่องไฟระหว่างคู่อักษร (kerning) และไม่รวมอักษร (ligature)
+  ภาษาที่ต้องเชื่อมหรือสลับลำดับตัวอักษร (อาหรับ ฮินดี) จึงแสดงผิด
+- ฟอนต์ใช้ได้เฉพาะแบบ TrueType ไม่รวม `.otf` แบบ CFF ส่วนรูปภาพใช้ได้เฉพาะ PNG และ JPEG
+- ตารางมีได้ไม่เกิน 64 คอลัมน์ และกราฟไม่เกิน 8 ชุดข้อมูล
+- ไฟล์ไม่มีแท็กสำหรับโปรแกรมอ่านหน้าจอ (PDF/UA) ไม่ใช่ PDF/A และลงลายมือชื่อดิจิทัลไม่ได้
 
 ## การทดสอบ
 
 `tests/cases` รันด้วย conformance runner ของ QBNex ไม่ต้องใช้ฟอนต์ของระบบ เพราะฟอนต์ทดสอบขนาดเล็กสามตัว
 (รูปอักษรเป็นกล่อง ทำขึ้นสำหรับการทดสอบนี้ ใช้สัญญาอนุญาต MIT เช่นเดียวกับส่วนอื่น) ส่งเข้าทาง stdin ใน
 `fonts.in` ตัวหนึ่งมี anchor ของ GPOS ตัวหนึ่งมีรูปเลื่อน และอีกตัวไม่มีทั้งสองแบบ มีเพียง `thai.bas`
-ที่ใช้ Tahoma ซึ่งรันบน Windows เท่านั้น
+ที่ใช้ Tahoma ซึ่งรันบน Windows เท่านั้น ส่วน `thai-marks.bas`
+ตรวจภาษาไทยบนทุกระบบด้วยฟอนต์ที่ทำขึ้นเอง ชุดทดสอบใหม่ใช้แพ็กเกจ qbtest ด้วย
+(`qbit install qbtest`)
 
 ## สัญญาอนุญาต
 

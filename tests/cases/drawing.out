@@ -1,0 +1,16 @@
+  ok    a path
+  ok    a path with a hole
+  ok    a polygon
+  ok    a quarter of a circle from the right to the top
+  ok    a slice of a pie goes through its centre
+  ok    transparency is a graphics state
+  ok    colours that run into each other are a shading
+  ok    push and pop bring the colours back
+  ok    every q has its Q, also with a PdfPush left open
+  ok    clipping
+  ok    a pattern joins the squares beside each other
+  ok    a template is in the file once
+  ok    the page: turned, coloured, with a watermark
+  ok    a picture from a string is in the file once
+
+14 tests: 14 passed (28 checks)

@@ -2,9 +2,9 @@
 
 PDF documents from [QBNex](https://github.com/thirawat27/QBNex) programs, as plain BASIC
 statements: pages, text in the standard fonts or in a TrueType font with Thai, wrapped and
-aligned paragraphs, shapes, PNG and JPEG pictures, tables, headers and footers, and links.
-Written entirely in QBNex BASIC: one file, no native library, the same on Windows, Linux and
-macOS.
+aligned paragraphs, headings with a table of contents, lists, columns and Markdown, shapes and
+charts, PNG and JPEG pictures, tables, forms, QR codes, links and passwords. Written in QBNex
+BASIC with nothing else to install by hand, the same on Windows, Linux and macOS.
 
 [ภาษาไทย](README.th.md)
 
@@ -41,8 +41,12 @@ qbit install ./pagecraft        # or from a copy of this repository
 <table align="center">
   <tr>
     <td width="33%" align="center"><a href="docs/images/report.png"><img src="docs/images/report.png" width="100%" alt="Page 1 of the report: a chart and a table"></a><br><b><a href="examples/report.bas">report</a></b><br>A chart, and a table over four pages</td>
-    <td width="33%" align="center"><a href="docs/images/receipt.png"><img src="docs/images/receipt.png" width="100%" alt="A Thai receipt"></a><br><b><a href="examples/receipt.bas">receipt</a></b><br>Thai text with its marks in place</td>
+    <td width="33%" align="center"><a href="docs/images/receipt.png"><img src="docs/images/receipt.png" width="100%" alt="A receipt"></a><br><b><a href="examples/receipt.bas">receipt</a></b><br>A table with its total in figures and words</td>
     <td width="33%" align="center"><a href="docs/images/hello.png"><img src="docs/images/hello.png" width="100%" alt="Text, fonts and shapes"></a><br><b><a href="examples/hello.bas">hello</a></b><br>Text, the standard fonts and shapes</td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="docs/images/handbook.png"><img src="docs/images/handbook.png" width="100%" alt="A page of the handbook"></a><br><b><a href="examples/handbook.bas">handbook</a></b><br>Headings, contents, lists, columns, Markdown</td>
+    <td width="33%" align="center"><a href="docs/images/form.png"><img src="docs/images/form.png" width="100%" alt="An order form"></a><br><b><a href="examples/form.bas">form</a></b><br>Fields to fill in, a note, a bar code</td>
   </tr>
 </table>
 
@@ -53,9 +57,11 @@ The pages are the PDF files of the examples.
 | | |
 |---|---|
 | [hello](examples/hello.bas) | the standard fonts, the four alignments, shapes, a text box that goes on in a second one, a link, a page on its side |
-| [report](examples/report.bas) | a bar chart and a table of 120 rows over four pages, its header row on each, with "Page X of Y" |
-| [receipt](examples/receipt.bas) | a Thai receipt on A5 in a TrueType font, the total in Thai words |
-| [receipt-qr](examples/with-packages/receipt-qr.bas) | the same receipt with a PromptPay QR code, using the siamtext and codemark packages |
+| [report](examples/report.bas) | a bar chart and a table of 120 rows over four pages from a frame of the dataframe package, its header row and the sum so far on each, with "Page X of Y" |
+| [receipt](examples/receipt.bas) | a receipt on A5: a table, and the total in words from the siamtext package |
+| [handbook](examples/handbook.bas) | a cover, a table of contents, headings, lists, columns, cells over rows and columns, a chart, Markdown |
+| [form](examples/form.bas) | an order form with a note, an attachment, a watermark and a bar code (codemark package); a password from the command line |
+| [receipt-qr](examples/with-packages/receipt-qr.bas) | the receipt with a PromptPay QR code to pay with, using the siamtext and codemark packages |
 | [photos](examples/photos.bas) | a contact sheet of the PNG and JPEG pictures named on the command line |
 
 ## Pages
@@ -83,7 +89,7 @@ added because text or a table goes on has the size of the page before it.
 | `PdfPrint text$[, how$]` | wrapped from the cursor to the right margin; a new page begins at the bottom margin. `how$` aligns this text only (`"center"`) |
 | `PdfText x, y, text$` | one line, not wrapped; the cursor does not move |
 | `PdfTextBox x, y, w, h, text$` | wrapped in a box; `PdfOverflow$` is the text that did not fit |
-| `PdfAlign how$` | `"left"`, `"center"`, `"right"` or `"justify"` |
+| `PdfAlign how$` | `"left"`, `"center"`, `"right"`, `"justify"` or `"thai"` (justified Thai) |
 | `PdfVAlign how$` | `"top"`, `"middle"` or `"bottom"` in a text box |
 | `PdfLineSpacing factor` | the height of a line as a multiple of the font size (1.25) |
 | `PdfTextColor r, g, b` | 0 to 255 each |
@@ -136,7 +142,8 @@ Thai vowels and tone marks above and below a consonant are placed the way the fo
 
 Kerning, ligatures and the other OpenType features are not applied. Line breaking in Thai is by
 rules of syllables, not by a dictionary: it never breaks inside a syllable, but may break
-between two syllables of one word. Put U+200B where a line may break to choose the places.
+between two syllables of one word. Put U+200B where a line may break to choose the places, or import
+`pagecraft_thai`, which breaks between the words of a dictionary.
 
 ## Shapes and pictures
 
@@ -149,6 +156,7 @@ between two syllables of one word. Put U+200B where a line may break to choose t
 | `PdfLineColor r, g, b`, `PdfFillColor r, g, b` | 0 to 255 each |
 | `PdfLineWidth w`, `PdfDash dash, gap` | `PdfDash 0, 0` for solid lines |
 | `PdfImage file$, x, y[, w, h]` | a PNG or JPEG picture; one of w, h keeps the proportions |
+| `PdfImageData bytes$, x, y[, w, h]` | the same for a PNG or JPEG in a string |
 | `PdfImageWidth(file$)`, `PdfImageHeight(file$)` | its size in pixels, as it is drawn |
 
 PNG pictures of every kind can be used: grey, colour, palette, 1 to 16 bits, transparency
@@ -174,6 +182,113 @@ higher than a whole page is divided over as many as it needs. `PdfTableBorders` 
 `"horizontal"`, `"none"`), `PdfTablePadding`, `PdfTableHeaderFill` and `PdfTableStripes`
 change how tables look; the font and colour are the ones of the moment.
 
+## Long documents
+
+```basic
+'$IMPORT:'pagecraft_markdown'
+PdfPage
+PdfContents "Contents"                    ' made when the file is written, with links
+PdfPage
+PdfHeading "Beans"                        ' a bookmark, and a line of the contents
+PdfRich "A <b>bold</b> word, a <color=#b04020>red</color> one and a <link=#brew>link</link>."
+PdfList "1"
+PdfItem "Grind": PdfItem "Pour"
+PdfListEnd
+PdfAnchor "brew"
+PdfHeading "Brewing", 2
+PdfColumns 2
+PdfPrint "Text that flows from one column into the next."
+PdfColumns 1
+PdfMarkdown "## From a file" + CHR$(10) + "- **Markdown** works too"
+```
+
+`PdfPlain$` makes text from outside safe for `PdfRich`. `PdfKeep h` keeps what follows in one
+piece, `PdfPageLabel "i"` numbers pages in Roman, and `PdfAlign "thai"` justifies Thai text.
+
+## Drawing and charts
+
+```basic
+'$IMPORT:'pagecraft_charts'
+PdfGradient "down", 40, 90, 200, 160, 200, 255
+PdfRect 15, 15, 60, 30, "fill"
+PdfPush
+PdfAlpha 0.5: PdfRotate 30, 100, 40       ' until PdfPop
+PdfPie 100, 40, 20, 0, 120, "fill"
+PdfPop
+PdfMoveTo 15, 60: PdfCurveTo 40, 40, 60, 90, 90, 60: PdfDrawPath
+PdfChart "Sales", "Jan|Feb|Mar"
+PdfChartSeries "North", "12|19|8"
+PdfChartSeries "South", "9|14|17"
+PdfChartDraw "bar", 15, 80, 120, 60, "values"   ' or stacked, line, pie, donut
+```
+
+`PdfTemplate` keeps a drawing to use again (a letterhead behind every page with
+`PdfPageTemplate`), and `PdfWatermark "DRAFT"` writes over every page.
+
+## Cells and sums
+
+```basic
+PdfTable "40,30,30", "left,right,right"
+PdfCell "Region", 1, 2, "bold;middle"     ' over two rows
+PdfCell "Sales", 2, 1, "bold;center"      ' over two columns
+PdfRowEnd "header"
+PdfCell "2025": PdfCell "2026": PdfRowEnd "header"
+PdfTableFoot "Total|{total}|{total}"      ' at the bottom of every page
+PdfRow "North|1,200.00|1,350.50"
+PdfRow "South|980.00|1,020.00"
+PdfTableEnd
+```
+
+## Forms and passwords
+
+```basic
+'$IMPORT:'pagecraft_forms'
+'$IMPORT:'pagecraft_password'
+PdfFieldText "name", 50, 40, 80, 7
+PdfFieldTick "agree", 50, 50, 5
+PdfFieldChoice "size", 50, 60, 40, 7, "S|M|L", "M"
+PdfNote 135, 40, "Your full name"
+PdfAttachData "prices.csv", "S,10" + CHR$(10) + "M,12"
+PdfPassword "a long password", "", "all"  ' AES-256
+```
+
+The key of an encrypted file is random (from the system, through
+[webnest](https://github.com/thirawat27/webnest)), and the password guards it: use a long one.
+
+## Modules
+
+`pagecraft` alone has the pages, text, tables, shapes and pictures. The rest is in modules of
+its own, so that small programs compile fast; each of them brings `pagecraft` along.
+
+| `'$IMPORT:'...'` | |
+|---|---|
+| `pagecraft_charts` | `PdfChart`, `PdfChartSeries`, `PdfChartDraw` |
+| `pagecraft_markdown` | `PdfMarkdown` |
+| `pagecraft_forms` | `PdfFieldText`, `PdfFieldTick`, `PdfFieldRadio`, `PdfFieldChoice`, `PdfNote`, `PdfAttach`, `PdfAttachData` |
+| `pagecraft_password` | `PdfPassword` |
+| `pagecraft_codes`, `pagecraft_data`, `pagecraft_thai` | see below |
+
+## With other packages
+
+Three of the modules use other packages: [codemark](https://github.com/thirawat27/codemark),
+[dataframe](https://github.com/thirawat27/dataframe) and
+[siamtext](https://github.com/thirawat27/siamtext). `qbit` installs them with pagecraft.
+
+```basic
+'$IMPORT:'pagecraft_codes'
+'$IMPORT:'pagecraft_data'
+PdfPage
+PdfQr "https://example.com", 15, 15, 30
+PdfBarcode "ean13", "885123456789", 60, 15, 45, 20
+sales& = DF_ParseCSV("month,north" + CHR$(10) + "Jan,12" + CHR$(10) + "Feb,19")
+PdfAt 15, 50
+PdfFrame sales&, "", "", "Total|{total}"
+PdfFrameChart sales&, "line", "month", "north", 15, 100, 120, 60
+PdfSave "codes.pdf"
+```
+
+`'$IMPORT:'pagecraft_thai'` has nothing to call: with it, lines of Thai end between words.
+
 ## Headers, footers and links
 
 ```basic
@@ -193,16 +308,28 @@ document are set with `PdfTitle`, `PdfAuthor`, `PdfSubject` and `PdfKeywords`.
 Pages, fonts and pictures are compressed (`PdfCompress 0` leaves the pages and fonts as they
 are, to read in a text editor). The creation date is the time of
 `PdfSave`; `PdfDate "2026-12-14 09:00:00"` fixes it, and then the same program writes the same
-bytes every time. The file is PDF 1.7.
+bytes every time, unless it has a password. The file is PDF 1.7.
 
 [docs/reference.md](docs/reference.md) has every statement and function.
+
+## Limits
+
+- It writes new documents; it does not open or change PDF files that are there.
+- The document stays in memory until the program ends or `PdfNew`.
+- Text runs from left to right. Kerning and ligatures are not applied, and scripts that need
+  their letters joined or put in another order (Arabic, Hindi) come out wrong.
+- Fonts: TrueType outlines only, not `.otf` with CFF. Pictures: PNG and JPEG only.
+- Tables have up to 64 columns, and charts up to 8 series.
+- Files are not tagged for screen readers (PDF/UA), not PDF/A, and cannot be signed.
 
 ## Tests
 
 `tests/cases` are run by the QBNex conformance runner. They need no fonts of the system: three
 small test fonts (boxes for letters, made for these tests and MIT like the rest) come on stdin
 in `fonts.in`, one with GPOS anchors, one with the shifted forms and one with neither. Only
-`thai.bas`, which uses Tahoma, runs on Windows alone.
+`thai.bas`, which uses Tahoma, runs on Windows alone; `thai-marks.bas` checks Thai on every system
+with a font made for it. The newer cases also use the package qbtest:
+`qbit install qbtest`.
 
 ## License
 

@@ -1,30 +1,29 @@
-' A Thai receipt on an A5 page: a TrueType font with Thai letters, a table of
-' items, the total in words, and a PromptPay QR code to pay with.
+' A receipt on an A5 page: a table of items, the total in words, and a PromptPay QR code to pay with.
 '
-' The amount in words and the date come from siamtext and the QR code from
-' codemark: qbit install siamtext codemark. pagecraft itself needs neither;
-' ../receipt.bas is the same receipt with pagecraft alone.
+' The amount in words and what the QR code says come from siamtext, and the
+' codemark package makes the code, which PdfQr draws:
+' qbit install pagecraft siamtext codemark
+' ../receipt.bas is the same receipt once it is paid.
 
-'$IMPORT:'pagecraft'
-'$IMPORT:'siamtext'
-'$IMPORT:'codemark'
+'$IMPORT:'pagecraft_codes'
+'$IMPORT:'siamtext_numbers'
 $CONSOLE:ONLY
 
 DIM item(1 TO 5) AS STRING, qty(1 TO 5) AS LONG, price(1 TO 5) AS DOUBLE
-item(1) = "กาแฟเย็น": qty(1) = 2: price(1) = 55
-item(2) = "ชาไทยปั่น": qty(2) = 1: price(2) = 60
-item(3) = "ขนมปังปิ้งเนยน้ำตาล": qty(3) = 3: price(3) = 35
-item(4) = "น้ำดื่ม": qty(4) = 2: price(4) = 10
-item(5) = "ข้าวเหนียวมะม่วง (ฤดูกาล)": qty(5) = 1: price(5) = 120
+item(1) = "Iced coffee": qty(1) = 2: price(1) = 55
+item(2) = "Thai tea frappe": qty(2) = 1: price(2) = 60
+item(3) = "Toast with butter and sugar": qty(3) = 3: price(3) = 35
+item(4) = "Water": qty(4) = 2: price(4) = 10
+item(5) = "Mango sticky rice (in season)": qty(5) = 1: price(5) = 120
 
 PdfNew "A5"
-PdfTitle "ใบเสร็จรับเงิน เลขที่ 0042"
-PdfAuthor "ร้านกาแฟริมน้ำ"
+PdfTitle "Receipt no. 0042"
+PdfAuthor "Riverside Coffee"
 PdfMargins 12, 12, 12, 12
 
-PdfFont "thai", 8
+PdfFont "Helvetica", 8
 PdfTextColor 110, 110, 110
-PdfFooter "ขอบคุณที่อุดหนุน", "", "หน้า {page} จาก {pages}"
+PdfFooter "Thank you", "", "Page {page} of {pages}"
 PdfTextColor 0, 0, 0
 PdfPage
 
@@ -32,17 +31,17 @@ PdfPage
 PdfFillColor 30, 90, 160
 PdfRoundRect 12, 12, PdfPageWidth - 24, 22, 3, "fill"
 PdfTextColor 255, 255, 255
-PdfFont "thai-bold", 16
-PdfText 17, 15, "ร้านกาแฟริมน้ำ"
-PdfFont "thai", 9
-PdfText 17, 24, "99/1 ถนนเจริญกรุง แขวงบางรัก กรุงเทพฯ 10500  โทร. 02-123-4567"
+PdfFont "Helvetica-Bold", 16
+PdfText 17, 15, "Riverside Coffee"
+PdfFont "Helvetica", 9
+PdfText 17, 24, "99/1 Charoen Krung Road, Bang Rak, Bangkok 10500   Tel. 02-123-4567"
 PdfTextColor 0, 0, 0
 
 PdfAt 12, 40
-PdfFont "thai-bold", 13
-PdfPrint "ใบเสร็จรับเงิน", "center"
-PdfFont "thai", 9
-PdfPrint "เลขที่ 0042    วันที่ " + ThaiDate("2026-12-14") + "  เวลา 14:35 น."
+PdfFont "Helvetica-Bold", 13
+PdfPrint "Receipt", "center"
+PdfFont "Helvetica", 9
+PdfPrint "No. 0042    14 December 2026, 14:35"
 PdfSpace 2
 
 ' the items
@@ -50,9 +49,9 @@ DIM total AS DOUBLE, i AS LONG
 PdfTableBorders "horizontal"
 PdfTableHeaderFill 225, 235, 248
 PdfTable "8,1*,14,18,20", "center,left,center,right,right"
-PdfFont "thai-bold", 9
-PdfTableHeader "#|รายการ|จำนวน|ราคา|รวม"
-PdfFont "thai", 9
+PdfFont "Helvetica-Bold", 9
+PdfTableHeader "#|Item|Pieces|Price|Total"
+PdfFont "Helvetica", 9
 FOR i = 1 TO 5
     PdfRow LTRIM$(STR$(i)) + "|" + item(i) + "|" + LTRIM$(STR$(qty(i))) + "|" + Money(price(i)) + "|" + Money(qty(i) * price(i))
     total = total + qty(i) * price(i)
@@ -60,27 +59,21 @@ NEXT
 PdfTableEnd
 
 PdfSpace 2
-PdfFont "thai-bold", 11
+PdfFont "Helvetica-Bold", 11
 PdfAlign "right"
-PdfPrint "รวมทั้งสิ้น " + Money(total) + " บาท"
-PdfFont "thai", 9
-PdfPrint "(" + BahtText(total) + ")"
+PdfPrint "Total " + Money(total) + " baht"
+PdfFont "Helvetica", 9
+PdfPrint "(" + BahtTextEnglish(total) + ")"
 PdfAlign "left"
 
-' the QR code to pay with, drawn as squares
-DIM qx AS DOUBLE, qy AS DOUBLE, m AS DOUBLE, x AS LONG, y AS LONG
-IF QrMake(PromptPayPayload("0812345678", total), "M") THEN
-    m = 1.1: qx = (PdfPageWidth - QrSize * m) / 2: qy = PdfY + 4
-    PdfFillColor 0, 0, 0
-    FOR y = 0 TO QrSize - 1
-        FOR x = 0 TO QrSize - 1
-            IF QrDark(x, y) THEN PdfRect qx + x * m, qy + y * m, m, m, "fill"
-        NEXT
-    NEXT
-    PdfAlign "center"
-    PdfText PdfPageWidth / 2, qy + QrSize * m + 2, "สแกนจ่ายด้วยพร้อมเพย์"
-    PdfAlign "left"
-END IF
+' the QR code to pay with
+DIM qx AS DOUBLE, qy AS DOUBLE
+qx = (PdfPageWidth - 42) / 2: qy = PdfY + 1
+PdfFillColor 0, 0, 0
+PdfQr PromptPayPayload("0812345678", total), qx, qy, 42
+PdfAlign "center"
+PdfText PdfPageWidth / 2, qy + 41, "Scan it to pay with PromptPay"
+PdfAlign "left"
 
 PdfSave "receipt.pdf"
 PRINT "receipt.pdf:"; PdfPageCount; "page(s), total"; total
